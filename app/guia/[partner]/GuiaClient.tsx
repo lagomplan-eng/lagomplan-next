@@ -35,7 +35,7 @@ import {
 } from 'lucide-react'
 import { gaTrack, trackOutboundLink } from '../../../lib/analytics/ga'
 import { sendHotelEvent } from '../../../lib/hotels/client'
-import { newVisitId, takeVisitFromUrl } from '../../../lib/hotels/visit'
+import { VISIT_TAKE_SCRIPT, newVisitId, takeVisitFromUrl } from '../../../lib/hotels/visit'
 import { PLAN_48H_SOURCE, PLAN_QUICK_SOURCE, moodSource, placeIdOf, zoneSource, type OpenKind } from '../../../content/guia/hotel/places'
 import { isValidHotelCode } from '../../../lib/hotels/codes'
 import {
@@ -1174,6 +1174,8 @@ export default function GuiaClient({ partner, city, demo, recordVisits = false, 
           } as React.CSSProperties)
         : undefined}
     >
+      {/* Hotel edition: take the scan's visit id out of the address before anything else runs (see lib/hotels/visit.ts). */}
+      {hotel && <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: VISIT_TAKE_SCRIPT }} />}
       {demo && (
         <div className={styles.demoBanner} role="note">
           <span>{lang === 'es' ? `Demo preparada para ${demo.prospectName}` : `Demo prepared for ${demo.prospectName}`}</span>

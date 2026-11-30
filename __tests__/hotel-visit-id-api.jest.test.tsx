@@ -7,6 +7,7 @@
  * report keep working without it.
  */
 import { NextRequest } from 'next/server'
+import { renderToStaticMarkup } from 'react-dom/server'
 
 const inserts: { table: string; row: Record<string, unknown> }[] = []
 let hotelStatus: 'approved' | 'paused' = 'approved'
@@ -29,7 +30,9 @@ import { POST } from '../app/api/hotels/event/route'
 import { GET as scanRoute } from '../app/g/[code]/route'
 import { parseHotelEvent } from '../lib/hotels/events'
 import { buildReport } from '../lib/hotels/report/build'
-import { VISIT_ID_RE } from '../lib/hotels/visit'
+import { VISIT_ID_RE, VISIT_TAKE_SCRIPT } from '../lib/hotels/visit'
+import GuiaClient from '../app/guia/[partner]/GuiaClient'
+import { buildHotelGuideProps } from '../content/guia/hotel/resolve'
 import type { ReportEvent } from '../lib/hotels/report/types'
 
 const CODE = 'tjc9ckzteq'
@@ -131,5 +134,24 @@ describe('reports and their numbers are unchanged', () => {
   test('events with and without a visit id give the very same report', () => {
     const withIds = events.map((e, i) => ({ ...e, visit_id: i < 3 ? VID : null }) as ReportEvent)
     expect(run(withIds)).toEqual(run(events))
+  })
+})
+
+describe('the hotel page ships the early script in its HTML (and only the hotel pages do)', () => {
+  const html = renderToStaticMarkup(<GuiaClient {...buildHotelGuideProps('condesa')!} />)
+  test('it is in the server HTML, before the guide content', () => {
+    const i = html.indexOf('__lagomVisit'); expect(i).toBeGreaterThan(0)
+    expect(html).toContain('<script')
+    expect(html.indexOf('<script')).toBeLessThan(html.indexOf('<h1'))
+  })
+  test('run against a fake browser it cleans the address once, before any other script', () => {
+    const calls: string[] = []; const win: { __lagomVisit?: string } = {}
+    const run = (href: string) => { calls.length = 0; delete win.__lagomVisit; new Function('location', 'history', 'window', VISIT_TAKE_SCRIPT)({ href }, { state: null, replaceState: (_s: unknown, _t: string, url: string) => calls.push(url) }, win) }
+    run(`https://www.lagomplan.com/guia/cdmx/condesa?h=${CODE}&lang=es&v=${VID}`)
+    expect(calls).toEqual([`/guia/cdmx/condesa?h=${CODE}&lang=es`]); expect(win.__lagomVisit).toBe(VID)
+    run(`https://www.lagomplan.com/guia/cdmx/condesa?h=${CODE}&lang=es`)
+    expect(calls).toEqual([]); expect(win.__lagomVisit).toBeUndefined()
+    run(`https://www.lagomplan.com/guia/cdmx/condesa?v=BAD&h=${CODE}`)
+    expect(calls).toEqual([`/guia/cdmx/condesa?h=${CODE}`]); expect(win.__lagomVisit).toBeUndefined()
   })
 })

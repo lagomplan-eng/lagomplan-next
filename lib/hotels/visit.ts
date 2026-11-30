@@ -20,12 +20,24 @@ export function newVisitId(): string | null {
 }
 
 /**
- * Browser: take the visit id the redirect left in the address (?v=), validate it and remove it from the address bar straight away
- * (history.replaceState, same entry, no navigation). Returns the id, or null when there is none or it is malformed.
- * Whatever is in `v` is removed even when it is invalid.
+ * Runs inline in the hotel page's HTML, BEFORE the page's scripts (React, analytics) start: it removes ?v= from the address bar and keeps
+ * the id in a window variable (memory only, gone with the page). Doing it this early means the id never reaches the analytics page_view
+ * and the cleaning of the address does not make the router fire a second page view. takeVisitFromUrl() below is the same step done
+ * from the page's code, for when this script did not run.
+ */
+export const VISIT_TAKE_SCRIPT = `(function(){try{var u=new URL(location.href);var v=u.searchParams.get('${VISIT_PARAM}');if(v===null)return;u.searchParams.delete('${VISIT_PARAM}');history.replaceState(history.state,'',u.pathname+u.search+u.hash);if(/${VISIT_ID_RE.source}/.test(v))window.__lagomVisit=v}catch(e){}})()`
+
+declare global { interface Window { __lagomVisit?: string } }
+
+/**
+ * Browser: take the visit id the redirect left for this page (the inline script above put it in window.__lagomVisit, or it is still
+ * in the address as ?v=), validate it and make sure it is gone from the address bar (history.replaceState, same entry, no
+ * navigation). Returns the id, or null when there is none or it is malformed. Whatever is in `v` is removed even when invalid.
  */
 export function takeVisitFromUrl(): string | null {
   if (typeof window === 'undefined') return null
+  const early = window.__lagomVisit
+  if (early !== undefined) { delete window.__lagomVisit; if (isValidVisitId(early)) return early }
   const u = new URL(window.location.href)
   if (!u.searchParams.has(VISIT_PARAM)) return null
   const v = u.searchParams.get(VISIT_PARAM)

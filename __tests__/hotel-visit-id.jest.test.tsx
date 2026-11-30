@@ -6,7 +6,7 @@
 import { render, fireEvent, act, screen } from '@testing-library/react'
 import GuiaClient from '../app/guia/[partner]/GuiaClient'
 import { buildHotelGuideProps } from '../content/guia/hotel/resolve'
-import { VISIT_ID_RE, isValidVisitId, newVisitId, takeVisitFromUrl } from '../lib/hotels/visit'
+import { VISIT_ID_RE, VISIT_TAKE_SCRIPT, isValidVisitId, newVisitId, takeVisitFromUrl } from '../lib/hotels/visit'
 
 const CODE = 'tjc9ckzteq'
 const ADOPTED = 'a1b2c3d4e5f6a1b2c3d4e5f6'
@@ -161,5 +161,38 @@ describe('a shared link never carries a visit id', () => {
     const href = decodeURIComponent(a.href)
     expect(href).toContain(`/g/${CODE}`); expect(href).toContain('via=share')
     expect(href).not.toMatch(/[?&]v=/); expect(href).not.toContain(ADOPTED)
+  })
+})
+
+describe('the id is taken out of the address before anything else runs', () => {
+  const runScript = () => new Function(VISIT_TAKE_SCRIPT)() // the very text the hotel page ships inline
+  test('the hotel page ships it; the page code gates it on the hotel edition (Livin and Host Me Tender get none)', () => {
+    const src = require('fs').readFileSync(require('path').join(process.cwd(), 'app/guia/[partner]/GuiaClient.tsx'), 'utf8')
+    expect(src).toMatch(/\{hotel && <script suppressHydrationWarning dangerouslySetInnerHTML=\{\{ __html: VISIT_TAKE_SCRIPT \}\} \/>\}/)
+  })
+  test('the script removes ?v= from the address and keeps only the other parameters; the id lives in memory', () => {
+    window.history.pushState({}, '', `/guia/cdmx/condesa?h=${CODE}&v=${ADOPTED}&lang=es#x`)
+    runScript()
+    expect(window.location.search).toBe(`?h=${CODE}&lang=es`); expect(window.location.hash).toBe('#x')
+    expect(window.__lagomVisit).toBe(ADOPTED)
+  })
+  test('the page then uses that id for its events, and the variable is cleared', () => {
+    window.history.pushState({}, '', `/guia/cdmx/condesa?h=${CODE}&v=${ADOPTED}&lang=en`)
+    runScript()
+    const { container } = render(<GuiaClient {...buildHotelGuideProps('condesa')!} />)
+    act(() => {}); doVisit(container)
+    expect(sent.length).toBeGreaterThanOrEqual(4); expect(sent.every((e) => e.visit_id === ADOPTED)).toBe(true)
+    expect(window.__lagomVisit).toBeUndefined()
+    expect(window.location.search).toBe(`?h=${CODE}&lang=en`)
+  })
+  test('a malformed id is removed and never kept', () => {
+    window.history.pushState({}, '', `/guia/cdmx/condesa?h=${CODE}&v=zzz`)
+    runScript()
+    expect(window.location.search).toBe(`?h=${CODE}`); expect(window.__lagomVisit).toBeUndefined()
+  })
+  test('with no ?v= the script does nothing (no history entry is touched)', () => {
+    window.history.pushState({}, '', `/guia/cdmx/condesa?h=${CODE}`)
+    const replace = jest.spyOn(window.history, 'replaceState'); runScript()
+    expect(replace).not.toHaveBeenCalled(); expect(window.__lagomVisit).toBeUndefined()
   })
 })
