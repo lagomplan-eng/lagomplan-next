@@ -430,6 +430,7 @@
         "amigos": "Amigos"
       },
       "book": "Ver disponibilidad",
+      "bookLabel": "Ver disponibilidad de {name} en GetYourGuide",
       "seeGuide": "Ver guía →",
       "provider": "En GetYourGuide",
       "filterByDestination": "Ver experiencias en {name}"
@@ -490,7 +491,8 @@
     },
     "trust": "Nadie paga por aparecer. Si reservas, el sitio de reservas nos paga una comisión; a ti no te cuesta más.",
     "card": {
-      "book": "Ver disponibilidad",
+      "book": "Ver hotel",
+      "bookLabel": "Ver hotel {name} en {provider}",
       "seeGuide": "Ver guía →",
       "provider": "En {provider}",
       "filterByDestination": "Ver hoteles en {name}"

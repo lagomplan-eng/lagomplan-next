@@ -37,14 +37,18 @@ ok('no hardcoded Tailwind colour brackets', bad(/(?:bg|text|border|from|via|to|f
 ok('no legacy label classes (sec-label, btn-solid, btn-outline)', bad(/sec-label|btn-solid|btn-outline/).length === 0)
 
 const uses = (f: string, names: string[]) => names.every(n => new RegExp(`\\b${n}\\b`).test(read(f)))
-ok('Experiencias uses PageTitle, FilterPanel, Chip, DestinationCard, Button, InfoCard', uses('components/experiences/ExperiencesHub.tsx', ['PageTitle', 'FilterPanel', 'Chip', 'DestinationCard', 'Button', 'InfoCard']))
-ok('Hoteles uses PageTitle, FilterPanel, Chip, DestinationCard, Button', uses('components/hotels/HotelsClient.tsx', ['PageTitle', 'FilterPanel', 'Chip', 'DestinationCard', 'Button']))
+// docs/design/page-rules.md: hero, one-row filter, destination headers, compact cards with text links, closing block.
+ok('Experiencias uses PageHero, FilterPanel row, Chip, DestinationGroupHeader, CatalogItem, TextLink, ClosingBlock', uses('components/experiences/ExperiencesHub.tsx', ['PageHero', 'FilterPanel', 'Chip', 'DestinationGroupHeader', 'CatalogItem', 'TextLink', 'ClosingBlock']) && /variant="row"/.test(read('components/experiences/ExperiencesHub.tsx')))
+ok('Hoteles uses PageHero, FilterPanel row, Chip, DestinationGroupHeader, CatalogItem, TextLink', uses('components/hotels/HotelsClient.tsx', ['PageHero', 'FilterPanel', 'Chip', 'DestinationGroupHeader', 'CatalogItem', 'TextLink']) && /variant="row"/.test(read('components/hotels/HotelsClient.tsx')))
+ok('Hoteles ends with the ClosingBlock', /ClosingBlock/.test(read('components/hotels/PlannerBridgeCTA.tsx')))
+ok('no filled button inside the lists (card actions are text links)', ['components/experiences/ExperiencesHub.tsx', 'components/hotels/HotelsClient.tsx'].every(f => !/<Button[^>]*\bonClick=\{\(\) => track/.test(read(f))))
+ok('book links carry a descriptive aria-label', /card\.bookLabel/.test(read('components/experiences/ExperiencesHub.tsx')) && /card\.bookLabel/.test(read('components/hotels/HotelsClient.tsx')))
 ok('both pages feed the mobile filter sheet (activeFilters + resultsCount + labels)', ['components/experiences/ExperiencesHub.tsx', 'components/hotels/HotelsClient.tsx'].every(f => /activeFilters=\{activeFilters\}/.test(read(f)) && /resultsCount=\{visible\.length\}/.test(read(f)) && /sheet\.showResults/.test(read(f))))
 
 // Both lists are grouped by destination: one header card per destination, its items below; position stays the
 // index in the overall visible list.
 for (const f of ['components/experiences/ExperiencesHub.tsx', 'components/hotels/HotelsClient.tsx'])
-  ok(`${path.basename(f)} groups by destination and keeps the overall position`, /pos: i \+ 1/.test(read(f)) && /groups\.map\(g =>/.test(read(f)) && /\brow\b\n/.test(read(f)) && /rank\.get/.test(read(f)))
+  ok(`${path.basename(f)} groups by destination and keeps the overall position`, /pos: i \+ 1/.test(read(f)) && /groups\.map\(g =>/.test(read(f)) && /DestinationGroupHeader/.test(read(f)) && /rank\.get/.test(read(f)))
 
 // GA4: the exact tracking calls of the pages before the migration (copied from main).
 const CALLS: Record<string, string[]> = {

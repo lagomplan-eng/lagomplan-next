@@ -25,7 +25,7 @@ import { searchCatalog } from '../../lib/catalog-search'
 import { resolvePlan, type PlanEntry, type PlanRef } from '../../lib/plan'
 import { trackHotelBook, trackHotelFilter, trackPlanBook, trackPlanChange, trackPlanHandoff } from '../../lib/catalog-analytics'
 import type { CityNeighborhoods } from '../../lib/hotels-neighborhoods'
-import { Button, Chip, DestinationCard, FilterPanel, PageTitle, type ActiveFilter, type FilterGroup } from '../design'
+import { Button, CatalogItem, Chip, DestinationGroupHeader, FilterPanel, PageHero, TextLink, type ActiveFilter, type FilterGroup } from '../design'
 import { PlanButton, ResultsBar } from '../catalog'
 import PlanTray from '../catalog/PlanTray'
 import { usePlan } from '../catalog/usePlan'
@@ -44,6 +44,7 @@ interface Props {
 export default function HotelsClient({ hotels, destinations, neighborhoods, locale, planCatalog }: Props) {
   const t = useTranslations('hotels')
   const tc = useTranslations('catalog')
+  const te = useTranslations('experiences')
   const lang = useLocale()
   const searchParams = useSearchParams()
 
@@ -151,6 +152,7 @@ export default function HotelsClient({ hotels, destinations, neighborhoods, loca
   const filterGroups: FilterGroup[] = [{
     id: 'price',
     label: t('filters.price'),
+    inline: true,
     activeCount: filters.price ? 1 : 0,
     chips: (
       <>
@@ -165,7 +167,7 @@ export default function HotelsClient({ hotels, destinations, neighborhoods, loca
   const remove = (name: string) => tc('sheet.remove', { name })
   if (filters.price) {
     const p = filters.price
-    activeFilters.push({ key: `price:${p}`, label: t(`filters.prices.${p}`), removeLabel: remove(t(`filters.prices.${p}`)), onRemove: () => set({ price: null }) })
+    activeFilters.push({ group: 'price', key: `price:${p}`, label: t(`filters.prices.${p}`), removeLabel: remove(t(`filters.prices.${p}`)), onRemove: () => set({ price: null }) })
   }
   const travelers = travelerOptions(hotels, filters)
   if (travelers.length > 0) {
@@ -185,7 +187,7 @@ export default function HotelsClient({ hotels, destinations, neighborhoods, loca
   }
   if (filters.viajero) {
     const k = filters.viajero
-    activeFilters.push({ key: `viajero:${k}`, label: t(`filters.travelers.${k}`), removeLabel: remove(t(`filters.travelers.${k}`)), onRemove: () => set({ viajero: null }) })
+    activeFilters.push({ group: 'traveler', key: `viajero:${k}`, label: t(`filters.travelers.${k}`), removeLabel: remove(t(`filters.travelers.${k}`)), onRemove: () => set({ viajero: null }) })
   }
 
   // ── one destination chosen → banner, and cards drop the thumbnail + eyebrow ─
@@ -202,14 +204,23 @@ export default function HotelsClient({ hotels, destinations, neighborhoods, loca
   }, [neighborhoods, hotels, filters.destino])
 
 
+  // Hero illustration: the destination being browsed, else the first one of the list.
+  const featuredImage = (single ?? groups[0]?.items[0].h)?.cover_img
+
   return (
     <div className="bg-cream text-pine">
       <div className="mx-auto max-w-[1280px] px-[18px] pb-16 pt-8 md:px-6">
-        <PageTitle eyebrow={t('eyebrow')} title={t('title')} lede={t('subtitle')} />
+        <PageHero
+          eyebrow={t('eyebrow')}
+          title={t('title')}
+          body={t('subtitle')}
+          {...(featuredImage ? { image: { src: featuredImage, alt: '' } } : {})}
+        />
 
-        <div className="mt-8 flex flex-col gap-6 md:mt-10">
+        <div className="mt-10 flex flex-col gap-6 md:mt-14">
           <section aria-label={t('filters.title')}>
             <FilterPanel
+              variant="row"
               search={{
                 label: t('filters.searchLabel'),
                 placeholder: t('filters.search'),
@@ -243,50 +254,45 @@ export default function HotelsClient({ hotels, destinations, neighborhoods, loca
                 <Button variant="secondary" onClick={() => setFilters(EMPTY_HOTEL_FILTERS)}>{t('empty.clear')}</Button>
               </div>
             ) : (
-              <div className="flex flex-col gap-10">
+              <div className="flex flex-col gap-12">
                 {groups.map(g => {
                   const first = g.items[0].h
                   const guide = first.guideUrl && first.guideUrl !== '#' ? first.guideUrl : null
+                  const count = t('results.count', { count: g.items.length })
                   return (
-                    <section key={g.key} aria-label={first.destination} className="flex flex-col gap-4">
-                      <DestinationCard
+                    <section key={g.key} aria-label={first.destination} className="flex flex-col gap-5">
+                      <DestinationGroupHeader
                         data-destination={g.key}
-                        headingLevel={2}
-                        row
-                        {...(first.cover_img ? { image: { src: first.cover_img, alt: '' } } : {})}
-                        eyebrow={tc('banner.eyebrow')}
                         title={first.destination}
-                        excerpt={t('results.countIn', { count: g.items.length, name: first.destination })}
-                        actions={(guide || !single) ? (
-                          <>
-                            {guide && <Button size="sm" className="!whitespace-normal !px-3 !py-1.5 text-left" href={guide}>{tc('banner.guide')}</Button>}
-                            {!single && <Button size="sm" variant="ghost" className="!whitespace-normal !px-3 !py-1.5 text-left" onClick={() => set({ destino: g.key })}>{t('card.filterByDestination', { name: first.destination })}</Button>}
-                          </>
-                        ) : undefined}
+                        eyebrow={first.region ? `${te(`filters.regions.${first.region}`)} · ${count}` : count}
+                        {...(first.cover_img ? { image: first.cover_img } : {})}
+                        {...(guide ? { link: { label: t('filters.guideLink'), href: guide } } : {})}
                       />
                       <div className="grid grid-cols-1 gap-4 md:[grid-template-columns:repeat(auto-fill,minmax(320px,1fr))]">
                         {g.items.map(({ h, pos }) => {
                           const tier = t(`filters.tier.${priceBucket(h.priceLevel)}`)
                           const traveler = h.travelers[0] ? t(`filters.travelers.${h.travelers[0]}`) : undefined
                           const hasGuide = !!h.guideUrl && h.guideUrl !== '#'
+                          const provider = tc(`provider.${h.provider}`)
                           return (
-                            <DestinationCard
+                            <CatalogItem
                               key={h.id}
                               id={`hotel-${h.id}`}
                               data-hotel={h.id}
                               className="scroll-mt-32"
-                              eyebrow={`${h.priceLevel} · ${tier}`}
                               title={h.name}
-                              headingLevel={3}
-                              excerpt={h.description || undefined}
-                              excerptLines={3}
-                              tags={[h.tags[0], traveler].filter((x): x is string => !!x).slice(0, 2)}
+                              description={h.description || undefined}
+                              tags={[`${h.priceLevel} · ${tier}`, h.tags[0], traveler].filter((x): x is string => !!x).slice(0, 3)}
                               aside={planEnabled ? <PlanButton pressed={inPlan.has(h.id)} onClick={() => togglePlan(h.id)} name={h.name} /> : undefined}
+                              note={h.bookingUrl ? t('card.provider', { provider }) : undefined}
                               actions={(h.bookingUrl || hasGuide) ? (
                                 <>
-                                  {h.bookingUrl && <Button href={h.bookingUrl} target="_blank" rel="sponsored noopener" onClick={() => trackHotelBook(h, pos, lang)}>{t('card.book')}</Button>}
-                                  {hasGuide && <Button variant="secondary" href={h.guideUrl}>{t('card.seeGuide')}</Button>}
-                                  {h.bookingUrl && <p className="m-0 basis-full font-sans text-tiny text-label">{t('card.provider', { provider: tc(`provider.${h.provider}`) })}</p>}
+                                  {h.bookingUrl && (
+                                    <TextLink href={h.bookingUrl} target="_blank" rel="sponsored noopener" arrow="↗" aria-label={t('card.bookLabel', { name: h.name, provider })} onClick={() => trackHotelBook(h, pos, lang)}>
+                                      {t('card.book')}
+                                    </TextLink>
+                                  )}
+                                  {hasGuide && <TextLink href={h.guideUrl}>{t('card.seeGuide')}</TextLink>}
                                 </>
                               ) : undefined}
                             />

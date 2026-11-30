@@ -24,7 +24,7 @@ import {
   CATEGORIES, EMPTY_FILTERS, PERSONAS, REGIONS, destinationOptions, facetCounts, filterExperiences, groupVisible,
   parseFilters, sanitizeFilters, searchHub, serializeFilters, type FilterState,
 } from '../../lib/experiences/filters'
-import { Button, CardTitle, Chip, DestinationCard, FilterPanel, InfoCard, PageTitle, type ActiveFilter, type FilterGroup } from '../design'
+import { Button, CatalogItem, Chip, ClosingBlock, DestinationGroupHeader, FilterPanel, PageHero, TextLink, type ActiveFilter, type FilterGroup } from '../design'
 import { PlanButton, ResultsBar } from '../catalog'
 import PlanTray from '../catalog/PlanTray'
 import { usePlan } from '../catalog/usePlan'
@@ -166,6 +166,7 @@ export default function ExperiencesHub({ experiences, destinations, regionNames,
     filterGroups.push({
       id: 'region',
       label: t('filters.region'),
+      inline: true,
       activeCount: filters.region ? 1 : 0,
       chips: (
         <>
@@ -178,7 +179,7 @@ export default function ExperiencesHub({ experiences, destinations, regionNames,
     })
     if (filters.region) {
       const r = filters.region
-      activeFilters.push({ key: `region:${r}`, label: t(`filters.regions.${r}`), removeLabel: remove(t(`filters.regions.${r}`)), onRemove: () => set({ region: null }) })
+      activeFilters.push({ group: 'region', key: `region:${r}`, label: t(`filters.regions.${r}`), removeLabel: remove(t(`filters.regions.${r}`)), onRemove: () => set({ region: null }) })
     }
   }
   if (groupVisible(experiences, 'personas')) {
@@ -198,7 +199,7 @@ export default function ExperiencesHub({ experiences, destinations, regionNames,
     })
     if (filters.para) {
       const p = filters.para
-      activeFilters.push({ key: `para:${p}`, label: t(`filters.para_${p}`), removeLabel: remove(t(`filters.para_${p}`)), onRemove: () => set({ para: null }) })
+      activeFilters.push({ group: 'para', key: `para:${p}`, label: t(`filters.para_${p}`), removeLabel: remove(t(`filters.para_${p}`)), onRemove: () => set({ para: null }) })
     }
   }
   if (groupVisible(experiences, 'category')) {
@@ -216,7 +217,7 @@ export default function ExperiencesHub({ experiences, destinations, regionNames,
       ),
     })
     for (const c of filters.tipos) {
-      activeFilters.push({ key: `tipo:${c}`, label: t(`filters.categories.${c}`), removeLabel: remove(t(`filters.categories.${c}`)), onRemove: () => toggleTipo(c) })
+      activeFilters.push({ group: 'tipo', key: `tipo:${c}`, label: t(`filters.categories.${c}`), removeLabel: remove(t(`filters.categories.${c}`)), onRemove: () => toggleTipo(c) })
     }
   }
 
@@ -228,14 +229,23 @@ export default function ExperiencesHub({ experiences, destinations, regionNames,
     ? t('results.countIn', { count: visible.length, name: single.destinationName })
     : t('results.count', { count: visible.length })
 
+  // Hero illustration: the destination being browsed, else the first one of the list.
+  const featuredImage = (single ?? groups[0]?.items[0].e)?.destinationImage
+
   return (
     <main className="min-h-screen bg-cream pt-[100px] text-pine">
       <div className="mx-auto max-w-[1280px] px-[18px] pb-28 pt-8 md:px-6">
-        <PageTitle eyebrow={t('eyebrow')} title={t('title')} lede={t('subtitle')} />
+        <PageHero
+          eyebrow={t('eyebrow')}
+          title={t('title')}
+          body={t('subtitle')}
+          {...(featuredImage ? { image: { src: featuredImage, alt: '' } } : {})}
+        />
 
-        <div className="mt-8 flex flex-col gap-6 md:mt-10">
+        <div className="mt-10 flex flex-col gap-6 md:mt-14">
           <section aria-label={t('filters.title')}>
             <FilterPanel
+              variant="row"
               search={{
                 label: t('filters.destinoLabel'),
                 placeholder: t('filters.destinoSearch'),
@@ -272,45 +282,44 @@ export default function ExperiencesHub({ experiences, destinations, regionNames,
                 <Button variant="secondary" onClick={() => setFilters(EMPTY_FILTERS)}>{t('empty.clear')}</Button>
               </div>
             ) : (
-              <div className="flex flex-col gap-10">
+              <div className="flex flex-col gap-12">
                 {groups.map(g => {
                   const first = g.items[0].e
                   return (
-                    <section key={g.slug} aria-label={first.destinationName} className="flex flex-col gap-4">
-                      <DestinationCard
+                    <section key={g.slug} aria-label={first.destinationName} className="flex flex-col gap-5">
+                      <DestinationGroupHeader
                         data-destination={g.slug}
-                        headingLevel={2}
-                        row
-                        {...(first.destinationImage ? { image: { src: first.destinationImage, alt: '' } } : {})}
-                        eyebrow={tc('banner.eyebrow')}
                         title={first.destinationName}
-                        excerpt={t('results.countIn', { count: g.items.length, name: first.destinationName })}
-                        actions={
-                          <>
-                            <Button size="sm" className="!whitespace-normal !px-3 !py-1.5 text-left" href={guideHref(first.guideSlug)}>{tc('banner.guide')}</Button>
-                            {!single && <Button size="sm" variant="ghost" className="!whitespace-normal !px-3 !py-1.5 text-left" onClick={() => pickDestination(g.slug)}>{t('card.filterByDestination', { name: first.destinationName })}</Button>}
-                          </>
-                        }
+                        eyebrow={`${t(`filters.regions.${first.region}`)} · ${t('results.count', { count: g.items.length })}`}
+                        {...(first.destinationImage ? { image: first.destinationImage } : {})}
+                        link={{ label: t('filters.guideLink'), href: guideHref(first.guideSlug) }}
                       />
                       <div className="grid grid-cols-1 gap-4 md:[grid-template-columns:repeat(auto-fill,minmax(320px,1fr))]">
                         {g.items.map(({ e, pos }) => (
-                          <DestinationCard
+                          <CatalogItem
                             key={e.id}
                             data-experience={e.id}
                             title={e.name}
-                            headingLevel={3}
-                            excerpt={e.description || undefined}
-                            excerptLines={3}
+                            description={e.description || undefined}
                             tags={[
                               ...e.personas.map(p => t(`card.personas.${p}`)),
                               ...(e.category ? [t(`filters.categories.${e.category}`)] : []),
                             ]}
                             aside={planEnabled ? <PlanButton pressed={inPlan.has(e.id)} onClick={() => togglePlan(e.id)} name={e.name} /> : undefined}
+                            note={t('card.provider')}
                             actions={
                               <>
-                                <Button href={e.bookingUrl} target="_blank" rel="sponsored noopener" onClick={() => trackBookClick(e, pos, lang)}>{t('card.book')}</Button>
-                                <Button variant="secondary" href={guideHref(e.guideSlug, e.guideAnchor)} onClick={() => trackGuideClick(e, pos, lang)}>{t('card.seeGuide')}</Button>
-                                <p className="m-0 basis-full font-sans text-tiny text-label">{t('card.provider')}</p>
+                                <TextLink
+                                  href={e.bookingUrl}
+                                  target="_blank"
+                                  rel="sponsored noopener"
+                                  arrow="↗"
+                                  aria-label={t('card.bookLabel', { name: e.name })}
+                                  onClick={() => trackBookClick(e, pos, lang)}
+                                >
+                                  {t('card.book')}
+                                </TextLink>
+                                <TextLink href={guideHref(e.guideSlug, e.guideAnchor)} onClick={() => trackGuideClick(e, pos, lang)}>{t('card.seeGuide')}</TextLink>
                               </>
                             }
                           />
@@ -322,25 +331,20 @@ export default function ExperiencesHub({ experiences, destinations, regionNames,
               </div>
             )}
 
-            {/* Concierge block */}
-            <InfoCard tone="cream" className="mt-6">
-              <div className="flex flex-wrap items-center justify-between gap-6">
-                <div className="flex min-w-[260px] flex-1 flex-col gap-2">
-                  <CardTitle as="h2">{t('concierge.title')}</CardTitle>
-                  <p className="m-0 font-sans text-body text-ink-body">{t('concierge.body')}</p>
-                </div>
-                <Button
-                  as={Link}
-                  href={(conciergeDestination ? { pathname: '/planner', query: { destination: conciergeDestination.name } } : '/planner') as unknown as string}
-                  onClick={() => trackPlannerCta(conciergeDestination?.slug ?? null, 'experience_hub', lang)}
-                >
-                  {t('concierge.cta')}
-                </Button>
-              </div>
-            </InfoCard>
-
             <p className="m-0 mt-2 font-sans text-tiny text-label">{t('finePrint')}</p>
           </section>
+
+          <ClosingBlock
+            className="mt-6"
+            title={t('concierge.title')}
+            body={t('concierge.body')}
+            cta={{
+              label: t('concierge.cta'),
+              as: Link,
+              href: (conciergeDestination ? { pathname: '/planner', query: { destination: conciergeDestination.name } } : '/planner') as unknown as string,
+              onClick: () => trackPlannerCta(conciergeDestination?.slug ?? null, 'experience_hub', lang),
+            }}
+          />
         </div>
       </div>
 

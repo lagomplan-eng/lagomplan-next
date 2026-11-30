@@ -87,6 +87,8 @@ export interface HotelListing {
   destinationKey: string
   /** Short destination name for the current locale. */
   destination: string
+  /** Guide region (guides only; World Cup cities have none). */
+  region?: 'mexico' | 'latam' | 'norteamerica' | 'europa' | 'asia' | 'africa' | 'oceania'
   /** Label the neighborhoods data uses for this city (current locale). */
   cityLabel: string
   /** The guide's (or World Cup city's) hero illustration. */

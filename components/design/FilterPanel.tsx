@@ -23,6 +23,8 @@ export interface FilterGroup {
   chips: ReactNode
   /** How many chips of this group are active (drives the "Filtros (n)" count). */
   activeCount?: number
+  /** `variant="row"` only: show this group's chips in the row itself (the others open in the sheet). */
+  inline?: boolean
 }
 
 export interface FilterSearch {
@@ -42,6 +44,8 @@ export interface ActiveFilter {
   label: string
   removeLabel: string
   onRemove: () => void
+  /** Id of the FilterGroup it belongs to (`variant="row"` hides the removable chip of an inline group). */
+  group?: string
 }
 
 export interface FilterPanelLabels {
@@ -62,18 +66,28 @@ interface Props {
   onClear?: () => void
   labels: FilterPanelLabels
   className?: string
+  /**
+   * panel (default): desktop = labelled rows of chips in one white panel; mobile = button + sheet.
+   * row: ONE light row on every viewport (search + the `inline` groups' chips + a "Filtros (n)" outline button that
+   * opens the sheet with the other groups). No boxed panel. See docs/design/page-rules.md.
+   */
+  variant?: 'panel' | 'row'
 }
 
-export default function FilterPanel({ search, groups, activeFilters = [], resultsCount, onClear, labels, className }: Props) {
+export default function FilterPanel({ search, groups, activeFilters = [], resultsCount, onClear, labels, className, variant = 'panel' }: Props) {
   const listId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const suggestOpen = !!search && search.value.trim().length > 0
-  const activeCount = groups.reduce((n, g) => n + (g.activeCount ?? 0), 0) || activeFilters.length
+  const row = variant === 'row'
+  const inlineGroups = row ? groups.filter(g => g.inline) : []
+  const sheetGroups = row ? groups.filter(g => !g.inline) : groups
+  const activeCount = sheetGroups.reduce((n, g) => n + (g.activeCount ?? 0), 0) || (row ? 0 : activeFilters.length)
+  const rowChips = activeFilters.filter(f => !f.group || !inlineGroups.some(g => g.id === f.group))
 
   const pick = (key: string) => { search?.onPick?.(key); search?.onChange('') }
 
-  const rows = (idPrefix: string) => groups.map(g => (
+  const rows = (idPrefix: string, list: FilterGroup[] = groups) => list.map(g => (
     <div key={g.id} role="group" aria-label={g.label} className="flex flex-col gap-2 md:flex-row md:items-start md:gap-4">
       <p className="m-0 font-sans text-tiny font-semibold text-pine md:flex md:min-h-chip md:w-[104px] md:flex-none md:items-center" id={`${idPrefix}-${g.id}`}>{g.label}</p>
       <div aria-labelledby={`${idPrefix}-${g.id}`} className="flex flex-wrap gap-2">{g.chips}</div>
@@ -82,8 +96,9 @@ export default function FilterPanel({ search, groups, activeFilters = [], result
 
   return (
     <div className={cx('flex flex-col gap-4', className)}>
+      <div className={cx(row && 'flex flex-wrap items-center gap-3')}>
       {search && (
-        <div className="relative">
+        <div className={cx('relative', row && 'min-w-[240px] flex-1')}>
           <div
             onClick={() => inputRef.current?.focus()}
             className="flex min-h-control cursor-text items-center gap-3 rounded-field border border-line-field bg-white px-3 py-1.5 focus-within:border-pine focus-within:shadow-[0_0_0_3px_rgb(var(--pine-rgb)/0.06)]"
@@ -144,15 +159,37 @@ export default function FilterPanel({ search, groups, activeFilters = [], result
         </div>
       )}
 
+      {row && inlineGroups.map(g => (
+        <div key={g.id} role="group" aria-label={g.label} data-filter="inline" className="flex flex-wrap gap-2">{g.chips}</div>
+      ))}
+      {row && sheetGroups.length > 0 && (
+        <Button variant="secondary" aria-haspopup="dialog" data-filter="open-sheet" onClick={() => setSheetOpen(true)} iconBefore={
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+        }>
+          {labels.filters}{activeCount > 0 ? ` (${activeCount})` : ''}
+        </Button>
+      )}
+      </div>
+
+      {row && rowChips.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {rowChips.map(f => (
+            <button key={f.key} type="button" aria-label={f.removeLabel} onClick={f.onRemove} className="inline-flex h-chip items-center gap-2 whitespace-nowrap rounded-full border border-pine/20 bg-mint px-4 font-sans text-small text-pine">
+              {f.label}<span aria-hidden="true">×</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Desktop: inline rows in one panel */}
-      {groups.length > 0 && (
+      {!row && groups.length > 0 && (
         <div data-filter="inline" className="hidden flex-col gap-5 rounded-info border border-line-form bg-white px-6 py-5 shadow-form md:flex">
           {rows('inline')}
         </div>
       )}
 
       {/* Mobile: button + active chips; the groups live in the sheet */}
-      {groups.length > 0 && (
+      {!row && groups.length > 0 && (
         <div data-filter="mobile" className="flex flex-col gap-3 md:hidden">
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" aria-haspopup="dialog" onClick={() => setSheetOpen(true)} iconBefore={
@@ -181,7 +218,7 @@ export default function FilterPanel({ search, groups, activeFilters = [], result
           </div>
         }
       >
-        <div className="flex flex-col gap-6 pt-2">{rows('sheet')}</div>
+        <div className="flex flex-col gap-6 pt-2">{rows('sheet', sheetGroups)}</div>
       </BottomSheet>
     </div>
   )
