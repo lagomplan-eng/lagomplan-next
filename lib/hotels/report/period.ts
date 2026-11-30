@@ -42,3 +42,8 @@ export function weeksIn(start: number, end: number): number[] {
   for (let w = weekStartMx(start); w < end; w += 7 * DAY) out.push(w)
   return out
 }
+export function nextMonth(month: string): string {
+  const [, y, m] = MONTH_RE.exec(month)!
+  const d = new Date(Date.UTC(Number(y), Number(m), 1))
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+}
