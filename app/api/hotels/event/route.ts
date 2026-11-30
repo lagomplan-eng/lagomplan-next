@@ -4,6 +4,7 @@
  * rate limited. Stores hotel_id, event_type, section, lang and a timestamp — nothing about the guest. A tap on a place's link
  * also stores which place (a known id from our own content) and where in the guide (a fixed list); both optional.
  * Opening a mood, zone tab or plan is a section_open whose section is mood | zone | plan and whose source is the id.
+ * Every event may carry visit_id: the random id of the page view (lib/hotels/visit.ts), 24 hex characters, or the event is refused.
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { hotelsDb } from '../../../../lib/hotels/db'
@@ -30,10 +31,14 @@ export async function POST(req: NextRequest) {
   const { data: hotel } = await db.from('hotel_partners').select('id').eq('code', ev.code).eq('status', 'approved').maybeSingle()
   if (!hotel) return NO_CONTENT() // unknown / paused hotel: acknowledge, store nothing
   const base = { hotel_id: hotel.id, event_type: ev.type, section: ev.section, lang: ev.lang }
+  const withVisit = ev.visit_id ? { visit_id: ev.visit_id } : {}
   const withPlace = ev.place || ev.source ? { ...base, ...(ev.place ? { place: ev.place } : {}), ...(ev.source ? { source: ev.source } : {}) } : null
-  let { error } = await db.from('hotel_guide_events').insert(withPlace ?? base)
+  const missingColumn = (e: { code?: string } | null) => !!e && (e.code === 'PGRST204' || e.code === '42703')
+  let { error } = await db.from('hotel_guide_events').insert({ ...(withPlace ?? base), ...withVisit })
+  // Code live before the visit_id migration is applied: keep the event, drop only the visit id (never lose the event).
+  if (missingColumn(error) && ev.visit_id) ({ error } = await db.from('hotel_guide_events').insert(withPlace ?? base))
   // Code live before the place/source migration is applied: keep the click, drop the two details (never lose the event).
-  if (error && withPlace && ev.type === 'outbound_click' && (error.code === 'PGRST204' || error.code === '42703')) ({ error } = await db.from('hotel_guide_events').insert(base))
+  if (missingColumn(error) && withPlace && ev.type === 'outbound_click') ({ error } = await db.from('hotel_guide_events').insert(base))
   if (error) console.error('[hotels/event] insert failed:', error.code)
   return NO_CONTENT()
 }

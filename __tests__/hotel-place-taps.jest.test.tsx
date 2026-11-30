@@ -14,7 +14,7 @@ beforeEach(() => {
   ;(window as any).IntersectionObserver = class { observe() {} disconnect() {} unobserve() {} }
   ;(navigator as any).sendBeacon = undefined
   ;(global as any).fetch = jest.fn((url: string, init?: { body?: string }) => {
-    if (url === '/api/hotels/event') sent.push(JSON.parse(init!.body!))
+    if (url === '/api/hotels/event') { const { visit_id: _v, ...rest } = JSON.parse(init!.body!); sent.push(rest) } // the visit id has its own tests (hotel-visit-id)
     return Promise.reject(new Error('offline'))
   })
 })
