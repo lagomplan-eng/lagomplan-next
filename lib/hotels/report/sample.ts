@@ -48,6 +48,10 @@ export function sampleInputs(): PropertyInput[] {
   return list.map((p) => ({ ...p, prevEvents: p.events }))
 }
 
-export function sampleReport(lang: Lang, now = Date.UTC(2027, 1, 3, 12)): Report {
-  return buildReport(sampleInputs(), { edition: 'paid', lang, month: SAMPLE_MONTH, brand: SAMPLE_BRAND, now })
+export const SAMPLE_PROPERTIES = [{ value: 'sample0001', label: 'Casa Lagom Condesa' }, { value: 'sample0002', label: 'Casa Lagom Roma' }]
+
+/** `only` = one property's code (its own report); omitted = all properties combined. */
+export function sampleReport(lang: Lang, now = Date.UTC(2027, 1, 3, 12), only?: string): Report {
+  const inputs = sampleInputs().filter((p) => !only || p.code === only)
+  return buildReport(inputs.length ? inputs : sampleInputs(), { edition: 'paid', lang, month: SAMPLE_MONTH, brand: SAMPLE_BRAND, now })
 }
