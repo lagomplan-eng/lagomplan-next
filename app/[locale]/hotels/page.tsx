@@ -54,10 +54,11 @@ export default async function HotelsIndexPage({ params }: Props) {
         />
       </Suspense>
       <SmartFindsSection locale={locale} />
-      <PlannerBridgeCTA locale={locale} />
       <div className="page-inner">
         <NewsletterEndOfGuide />
       </div>
+      {/* The closing block (the only dark button) is always the last section. */}
+      <PlannerBridgeCTA locale={locale} />
     </main>
   )
 }
