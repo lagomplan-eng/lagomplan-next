@@ -12,8 +12,9 @@ import { cx } from './cx'
 type Passthrough = Omit<HTMLAttributes<HTMLElement>, 'className' | 'children'>
 
 /** Home's .sec-label: 11px, 500, 0.12em, uppercase, sage-text (home's sage, darkened to 4.5:1), 12px below. */
-export function Eyebrow({ children, className, as: Tag = 'p', ...rest }: { children: ReactNode; className?: string; as?: ElementType } & Passthrough) {
-  return <Tag {...rest} className={cx('m-0 mb-3 block font-sans text-eyebrow uppercase text-sage-text', className)}>{children}</Tag>
+export function Eyebrow({ children, className, as: Tag = 'p', size = 'default', ...rest }: { children: ReactNode; className?: string; as?: ElementType; size?: 'default' | 'lg' } & Passthrough) {
+  // lg = the page-rules eyebrow (12px / 600): no text under 12px.
+  return <Tag {...rest} className={cx('m-0 mb-3 block font-sans text-eyebrow uppercase text-sage-text', size === 'lg' && '!text-[12px] !font-semibold', className)}>{children}</Tag>
 }
 
 /** Home's lede: 15px, ink-body, line-height 1.7 (1.75 under the H1). */

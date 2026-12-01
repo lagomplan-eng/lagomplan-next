@@ -18,7 +18,6 @@ import type { Kit, System } from '../../lib/smart-finds'
 import { resolveProductRefs } from '../../lib/smart-finds'
 import ProductCard from './ProductCard'
 import HeroCard from './HeroCard'
-import { PINE, MUTED, BORDER } from './tokens'
 import type { Product } from '../../lib/smart-finds'
 
 interface Props {
@@ -34,35 +33,20 @@ export default function MochilaKit({ kit, productsById }: Props) {
 
   return (
     <div>
-      {/* Tab bar — horizontal scroll on narrow viewports */}
-      <div style={{
-        display: 'flex',
-        borderBottom: `1px solid ${BORDER}`,
-        marginBottom: 32,
-        gap: 0,
-        overflowX: 'auto',
-        scrollbarWidth: 'none',
-      }}>
-        {systems.map(s => {
-          const isActive = s.id === active.id
+      {/* Tab bar: horizontal scroll on narrow viewports */}
+      <div role="tablist" className="mb-8 flex overflow-x-auto border-b border-line-sage [scrollbar-width:none]">
+        {systems.map(sys => {
+          const isActive = sys.id === active.id
           return (
             <button
-              key={s.id}
-              onClick={() => setActiveId(s.id)}
-              style={{
-                padding: '12px 24px', border: 'none', background: 'transparent',
-                cursor: 'pointer',
-                fontFamily: 'var(--font-sans)', fontSize: 9, fontWeight: 700,
-                letterSpacing: '.16em',
-                color: isActive ? PINE : MUTED,
-                borderBottom: isActive ? `2px solid ${PINE}` : '2px solid transparent',
-                marginBottom: -1,
-                transition: 'color .15s, border-color .15s',
-                whiteSpace: 'nowrap',
-                flexShrink: 0,
-              }}
+              key={sys.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveId(sys.id)}
+              className={`-mb-px flex-none whitespace-nowrap border-0 border-b-2 bg-transparent px-6 py-3 font-sans text-tiny font-semibold uppercase tracking-[0.12em] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fjord ${isActive ? 'border-pine text-pine' : 'border-transparent text-label'}`}
             >
-              {s.label}
+              {sys.label}
             </button>
           )
         })}
@@ -94,10 +78,7 @@ function SystemContent({
   return (
     <div>
       {system.note && (
-        <p style={{
-          fontFamily: 'var(--font-display)',
-          fontSize: 13, color: MUTED, marginBottom: 20,
-        }}>{system.note}</p>
+        <p className="m-0 mb-5 font-sans text-small text-label">{system.note}</p>
       )}
 
       {flatProducts.length > 0 && (
@@ -107,13 +88,8 @@ function SystemContent({
       {subSections.map(sub => {
         const products = resolveProductRefs(sub.products, productsById)
         return (
-          <div key={sub.label} style={{ marginBottom: 28 }}>
-            <div style={{
-              fontFamily: 'var(--font-sans)', fontSize: 8, fontWeight: 700,
-              letterSpacing: '.16em', color: MUTED,
-              paddingBottom: 10, marginBottom: 16,
-              borderBottom: `1px solid ${BORDER}`,
-            }}>{sub.label}</div>
+          <div key={sub.label} className="mb-7">
+            <p className="m-0 mb-4 border-b border-line-sage pb-2.5 font-sans text-tiny font-semibold uppercase tracking-[0.12em] text-label">{sub.label}</p>
             <ProductRow products={products} />
           </div>
         )
@@ -144,12 +120,12 @@ function ProductRow({ products }: { products: { product: Product; hero?: boolean
   return (
     <div>
       {hero && (
-        <div style={{ marginBottom: rest.length > 0 ? 16 : 0 }}>
+        <div className={rest.length > 0 ? 'mb-4' : ''}>
           <HeroCard product={hero.product} />
         </div>
       )}
       {rest.length > 0 && (
-        <div className={colClass} style={{ gap: 16 }}>
+        <div className={`${colClass} gap-4`}>
           {rest.map(p => <ProductCard key={p.product.id} product={p.product} />)}
         </div>
       )}

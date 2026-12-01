@@ -3,16 +3,15 @@
 /**
  * components/smart-finds/EmailSignup.tsx
  *
- * Inline newsletter capture used at the foot of the Familias page.
- * Posts to /api/subscribe (the same endpoint the footer + slide-in
- * popup use). On success, swaps the form for a confirmation panel.
+ * Inline newsletter capture used at the foot of the Familias page. Posts to /api/subscribe (the same endpoint the
+ * footer + slide-in popup use). On success, swaps the form for a confirmation panel.
+ * Design foundation: the soft `Input` and an OUTLINE button (the page's one dark button is the closing block).
  *
- * Kept as a small client island so the surrounding page stays a
- * Server Component.
+ * Kept as a small client island so the surrounding page stays a Server Component.
  */
 
 import { useState } from 'react'
-import { PINE, SAND, MUTED, BORDER } from './tokens'
+import { Button, Input } from '../design'
 
 interface Props {
   locale: 'es' | 'en'
@@ -29,8 +28,7 @@ export default function EmailSignup({ locale }: Props) {
     setSubmit(true)
     try {
       // /api/subscribe is the same endpoint the footer + scroll-popup hit.
-      // Failure is silent — UX-wise we still flip to the confirmed state
-      // so the user isn't stranded if Mailchimp blips.
+      // Failure is silent: we still flip to the confirmed state so the user isn't stranded if Mailchimp blips.
       await fetch('/api/subscribe', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -44,57 +42,34 @@ export default function EmailSignup({ locale }: Props) {
 
   if (submitted) {
     return (
-      <div style={{
-        padding: '18px 22px', background: SAND,
-        borderRadius: 14,
-      }}>
-        <div style={{
-          fontFamily: 'var(--font-display)',
-          fontSize: 17, fontWeight: 700, color: PINE, marginBottom: 5,
-        }}>{isES ? 'Ya estás en la lista' : 'You’re on the list'}</div>
-        <div style={{
-          fontFamily: 'var(--font-sans)', fontSize: 12, color: MUTED,
-        }}>{isES ? 'El próximo jueves, en tu correo' : 'See you in your inbox next Thursday'}</div>
+      <div role="status" className="rounded-info bg-sand px-6 py-5">
+        <p className="m-0 font-sans text-[18px] font-bold text-pine">{isES ? 'Ya estás en la lista' : 'You’re on the list'}</p>
+        <p className="m-0 mt-1 font-sans text-small text-ink-body">{isES ? 'El próximo jueves, en tu correo' : 'See you in your inbox next Thursday'}</p>
       </div>
     )
   }
 
   return (
     <>
-      <div style={{ display: 'flex' }}>
-        <input
+      <div className="flex flex-wrap items-end gap-3">
+        <Input
+          variant="soft"
           type="email"
+          label={isES ? 'Correo electrónico' : 'Email'}
+          hideLabel
+          className="min-w-[220px] flex-1"
           placeholder={isES ? 'tu@correo.com' : 'you@email.com'}
           value={email}
           onChange={e => setEmail(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter') handleSubmit() }}
-          style={{
-            flex: 1, padding: '13px 16px',
-            border: `1px solid ${BORDER}`, borderRight: 'none',
-            fontFamily: 'var(--font-sans)', fontSize: 14,
-            color: PINE, background: '#FDFCFA', outline: 'none',
-          }}
         />
-        <button
-          onClick={handleSubmit}
-          disabled={submitting}
-          style={{
-            background: PINE, color: SAND, border: 'none',
-            cursor: submitting ? 'not-allowed' : 'pointer',
-            opacity: submitting ? 0.7 : 1,
-            fontFamily: 'var(--font-sans)',
-            fontSize: 9, fontWeight: 700, letterSpacing: '.12em',
-            padding: '13px 22px',
-          }}
-        >{isES ? 'SUSCRIBIRME' : 'SUBSCRIBE'}</button>
+        <Button variant="secondary" onClick={handleSubmit} disabled={submitting}>{isES ? 'Suscribirme' : 'Subscribe'}</Button>
       </div>
-      <div style={{
-        fontFamily: 'var(--font-sans)', fontSize: 9, color: MUTED, marginTop: 8,
-      }}>
+      <p className="m-0 mt-2 font-sans text-tiny text-label">
         {isES
           ? 'Al suscribirte aceptas la política de privacidad.'
           : 'By subscribing you accept our privacy policy.'}
-      </div>
+      </p>
     </>
   )
 }
