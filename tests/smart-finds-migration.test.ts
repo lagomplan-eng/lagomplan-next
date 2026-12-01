@@ -42,6 +42,7 @@ ok('hero card uses TextLink with the store name', /TextLink/.test(read(`${dir}/H
 ok('ProductCard keeps events.affiliateClicked (smart-finds-card)', /events\.affiliateClicked\(\{[\s\S]*surface: 'smart-finds-card'[\s\S]*category: 'product'[\s\S]*meta: \{ product_id: product\.id, brand: product\.brand \}/.test(read(`${dir}/ProductCard.tsx`)))
 ok('HeroCard keeps events.affiliateClicked (smart-finds-hero)', /events\.affiliateClicked\(\{[\s\S]*surface: 'smart-finds-hero'[\s\S]*category: 'product'[\s\S]*meta: \{ product_id: product\.id, brand: product\.brand \}/.test(read(`${dir}/HeroCard.tsx`)))
 ok('the kit count is computed from the data, not hardcoded', /String\(kits\.length\)\.padStart\(2, '0'\)/.test(page) && !/\['09'/.test(page))
+ok('no kit count written in the copy (hero and meta)', !/Nueve|Nine/.test(page))
 ok('PageViewHook kept on the page', /<PageViewHook kitId="familias"/.test(page))
 ok('newsletter source unchanged', /source: 'smart-finds-familias'/.test(read(`${dir}/EmailSignup.tsx`)))
 ok('store name helper', (() => { const s = read(`${dir}/store.ts`); return /first/.test(s) })())

@@ -55,8 +55,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       ? 'Smart Finds: Kits Curados para Viajar Bien | Lagomplan'
       : 'Smart Finds: Curated Travel Kits | Lagomplan',
     description: isES
-      ? 'Nueve kits curados para viajar bien. Lo que sí llevar, por qué, y dónde conseguirlo — para familias, parejas y fans del fútbol.'
-      : 'Nine curated kits for traveling well. What to actually pack, why, and where to find it — for families, couples, and football fans.',
+      ? 'Kits curados para viajar bien. Lo que sí llevar, por qué y dónde conseguirlo — para familias, parejas y fans del fútbol.'
+      : 'Curated kits to travel well. What to pack, why, and where to get it — for families, couples, and football fans.',
     alternates: {
       canonical: canonicalUrl,
       languages: { es: esUrl, en: enUrl, 'x-default': esUrl },
@@ -100,8 +100,8 @@ export default async function Page({ params }: Props) {
           eyebrow={`${isES ? 'Smart Finds / Familias' : 'Smart Finds / Families'} · Vol. 01 · 2026`}
           title={<>Smart<br />Finds</>}
           body={isES
-            ? 'Nueve kits curados para viajar bien. Lo que sí llevar, por qué, y dónde conseguirlo.'
-            : 'Nine curated kits for traveling well. What to actually pack, why, and where to find it.'}
+            ? 'Kits curados para viajar bien. Lo que sí llevar, por qué y dónde conseguirlo.'
+            : 'Curated kits to travel well. What to pack, why, and where to get it.'}
           visual={
             <figure data-editor-note className="m-0 w-full max-w-[520px] rounded-info border border-line-sage bg-white p-8 max-md:p-6">
               <figcaption className="mb-4 font-sans text-[12px] font-semibold uppercase tracking-[0.12em] text-sage-text">{isES ? 'Nota de la editora' : 'Editor’s note'}</figcaption>
