@@ -51,6 +51,8 @@ import { getRoute } from '../../../lib/routes'
 import { parseStay, stayHeading, type Stay } from '../../../lib/guia/stay'
 import { applyArrivalOverride } from '../../../lib/guia/arrival'
 import { buildVisit } from '../../../lib/guia/visit'
+import { REF_PARAM, isValidRef } from '../../../lib/outreach/ref'
+import { sendOutreachOpen } from '../../../lib/outreach/client'
 import type { City, CityCopy, Experience, IconKey, Lang, OwnTour, Partner } from '../../../content/guia/types'
 import { getZone } from '../../../content/guia/zones'
 import { resolveFaqModule } from '../../../content/guia/faq/resolve'
@@ -489,6 +491,20 @@ export default function GuiaClient({ partner, city, demo, recordVisits = false, 
         (getSupabaseBrowser() as any).from(demo ? 'demo_visits' : 'guide_visits').insert(row))
       .catch(() => { /* telemetry only */ })
   }, [recordVisits, demo?.slug, partner.slug])
+
+  // ── Outreach link: /guia/cdmx/{zone}?ref=<code> counts ONE open per page load (plain zone guide only) ─────────
+  // The server decides what counts (link previews never run this script; bots and scanners are dropped there). A valid ?h= means the
+  // hotel edition: it wins and ?ref= is ignored. ?ref= stays in the address. The language is the one the page shows (?lang=es or English).
+  const outreachSent = useRef(false)
+  useEffect(() => {
+    if (!hotel || outreachSent.current) return
+    const p = new URLSearchParams(window.location.search)
+    if (isValidHotelCode(p.get('h'))) return
+    const ref = p.get(REF_PARAM)
+    if (!isValidRef(ref)) return
+    outreachSent.current = true
+    sendOutreachOpen({ ref, zone: hotel.zone, lang: p.get('lang') === 'es' ? 'es' : 'en' })
+  }, [])
 
   // Keep the document language in sync with the toggle (a11y / SEO).
   useEffect(() => {
