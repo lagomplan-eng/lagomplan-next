@@ -50,7 +50,6 @@ export const pathnames = {
   '/login': '/login',
   '/privacy': { es: '/privacidad', en: '/privacy' },
   '/terms':   { es: '/terminos',   en: '/terms'   },
-  '/pricing': { es: '/precios',    en: '/pricing' },
   '/examples': { es: '/ejemplos',  en: '/examples' },
 } as const
 

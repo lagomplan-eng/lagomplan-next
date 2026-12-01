@@ -23,8 +23,8 @@ for (const path of ['/g/mnqn9bc7sy', '/g/mnqn9bc7sy/tarjeta', '/g/mnqn9bc7sy/tar
 }
 
 // control: a normal marketing path IS handled by the locale middleware (redirected or rewritten under /es|/en)
-const ctrl = run('/precios', { 'accept-language': 'es-MX' })
-eq('control: /precios is locale-handled', ctrl.headers.get('x-middleware-next') === '1' && !ctrl.headers.get('location') && !ctrl.headers.get('x-middleware-rewrite'), false)
+const ctrl = run('/guias', { 'accept-language': 'es-MX' })
+eq('control: /guias is locale-handled', ctrl.headers.get('x-middleware-next') === '1' && !ctrl.headers.get('location') && !ctrl.headers.get('x-middleware-rewrite'), false)
 
 // signup page is NOT bypassed (it needs the locale layout: nav, footer, cookie banner)
 eq('/para-hoteles redirects to /es/para-hoteles', [run('/para-hoteles').status, new URL(run('/para-hoteles').headers.get('location') ?? 'x:/').pathname], [301, '/es/para-hoteles'])

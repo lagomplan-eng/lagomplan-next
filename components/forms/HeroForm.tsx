@@ -7,7 +7,6 @@ import { useTranslations } from 'next-intl'
 import PlacesInput, { type PlaceResult } from './PlacesInput'
 import DateRangePicker, { type DateRange } from './DateRangePicker'
 import { buildSegment, serializeSegments, type TripSegment } from '../../lib/planner/segments'
-import { FREE_TRIPS_LIMIT } from '../../lib/plan/limits'
 import { events } from '../../lib/analytics'
 
 // Same 3 reviewer photos used in the bottom Reviews section of the
@@ -840,7 +839,7 @@ function submit(e: React.FormEvent) {
           </button>
 
           <p className="font-sans text-[10px] text-[#6B8F86] text-center mt-2.5 tracking-[.3px]">
-            {t('freeNote', { count: FREE_TRIPS_LIMIT })}
+            {t('freeNote')}
           </p>
         </div>
 

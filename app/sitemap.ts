@@ -6,7 +6,7 @@
  * Architecture: single sitemap, dynamically composed from three sources:
  *
  *   1. Static routes that exist for both locales (home, planner,
- *      pricing, guides index, hotels index, worldcup index, about,
+ *      guides index, hotels index, worldcup index, about,
  *      contact, privacy, terms). Pulled from `ROUTE_MAP` in lib/routes.ts.
  *
  *   2. Guide detail pages, enumerated via:
@@ -50,7 +50,6 @@ import type { Locale } from '../i18n'
 const SITEMAP_ROUTES: RouteKey[] = [
   'home',
   'planner',
-  'pricing',
   'guidesIndex',
   'experiencesIndex',
   'hotelsIndex',

@@ -60,7 +60,7 @@ ok(es.some(d => d.bookable === 0) && es.some(d => d.bookable > 0), 'data has bot
 
 // newsletter popup: 50% on catalog pages, 40% everywhere else
 for (const p of ['/experiences', '/hotels', '/smart-finds', '/smart-finds/familias', '/smart-finds/[slug]']) eq(scrollTriggerFor(p), 0.5, `${p}: 50%`)
-for (const p of ['/', '/planner', '/guides', '/guides/[slug]', '/hotels/[slug]', '/pricing', '/experiences/x']) eq(scrollTriggerFor(p), 0.4, `${p}: 40%`)
+for (const p of ['/', '/planner', '/guides', '/guides/[slug]', '/hotels/[slug]', '/experiences/x']) eq(scrollTriggerFor(p), 0.4, `${p}: 40%`)
 ok(!isCatalogPath('/smart-findsX'), 'prefix match needs the slash')
 
 console.log(`${pass} passed, ${fail} failed`)

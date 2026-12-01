@@ -131,6 +131,10 @@ export default async function PrivacyPage({
             <li>Páginas visitadas, duración de la sesión, clics y flujos de navegación.</li>
             <li>Identificadores de cookies y tecnologías de rastreo similares.</li>
             <li>Registros de errores y datos de diagnóstico técnico.</li>
+            <li>Para evitar abusos, contamos cuántos viajes se planean cada día: con un identificador
+                aleatorio guardado en una cookie (cuando planea sin cuenta, o con su cuenta) y, sin cuenta,
+                además con un resumen cifrado de la dirección IP (un hash con sal que cambia cada día).
+                No guardamos la dirección IP en sí. Estos contadores se conservan unos días y luego se eliminan.</li>
           </ul>
 
           <h3 className="mt-6 mb-3 font-semibold text-[#1F3D37]">2.3 Datos Obtenidos de Terceros</h3>
@@ -315,6 +319,13 @@ export default async function PrivacyPage({
                   <td className="px-3 py-2 border border-[#D8CFC1]">Supabase</td>
                   <td className="px-3 py-2 border border-[#D8CFC1]">Mantiene su sesión iniciada y el token de acceso seguro.</td>
                   <td className="px-3 py-2 border border-[#D8CFC1]">Hasta 7 días</td>
+                  <td className="px-3 py-2 border border-[#D8CFC1]">Esencial</td>
+                </tr>
+                <tr>
+                  <td className="px-3 py-2 border border-[#D8CFC1] font-mono text-xs">lp_anon_id</td>
+                  <td className="px-3 py-2 border border-[#D8CFC1]">Lagomplan</td>
+                  <td className="px-3 py-2 border border-[#D8CFC1]">Identificador aleatorio para el límite diario contra abusos al planear sin cuenta (no contiene datos personales).</td>
+                  <td className="px-3 py-2 border border-[#D8CFC1]">400 días</td>
                   <td className="px-3 py-2 border border-[#D8CFC1]">Esencial</td>
                 </tr>
                 <tr>
