@@ -8,6 +8,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { getSupabaseServer, getSupabaseAdmin } from '../../../../lib/supabase/server'
 
+import { isPaidPlansEnabled } from '../../../../lib/feature-flags'
+
 export const dynamic = 'force-dynamic'
 
 const PLAN_CREDITS: Record<string, number> = {
@@ -17,6 +19,11 @@ const PLAN_CREDITS: Record<string, number> = {
 }
 
 export async function POST(req: NextRequest) {
+  // Paid plans are off (PAID_PLANS_ENABLED, lib/feature-flags.ts): nothing is sold. The code below stays for when they return.
+  if (!isPaidPlansEnabled()) {
+    return NextResponse.json({ error: 'paid_plans_disabled' }, { status: 404 })
+  }
+
   // ── Auth ──────────────────────────────────────────────────────────────────
   const supabase = await getSupabaseServer()
   const { data: { user }, error: authError } = await supabase.auth.getUser()

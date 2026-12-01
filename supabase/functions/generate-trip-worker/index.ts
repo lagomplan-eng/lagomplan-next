@@ -1316,6 +1316,10 @@ function assembleResult(chunks: ChunkContent[], jobInputs: Record<string, any>, 
 // mismatch that caused the original incident, which is fixed by removing
 // the route's creation-time charge entirely, not by guarding here.
 async function consumeOneTripIfApplicable(admin: any, userId: string, jobId: string): Promise<void> {
+  // Paid plans off (default): planning is free, no credit is ever charged. This is the twin of isPaidPlansEnabled() in
+  // lib/feature-flags.ts. To bring credits back, set the Supabase secret PAID_PLANS_ENABLED=true (see
+  // docs/product/paid-plans-kill-switch.md). Unset or anything else = off, so this needs no secret to be safe.
+  if (Deno.env.get('PAID_PLANS_ENABLED') !== 'true') return
   try {
     const { data: claimed, error: claimErr } = await admin
       .from('generation_jobs')

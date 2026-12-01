@@ -4,6 +4,7 @@
 
 import { getSupabaseAdmin, getSupabaseServer } from './supabase/server'
 import { FREE_TRIPS_LIMIT } from './plan/limits'
+import { isPaidPlansEnabled } from './feature-flags'
 
 export type EntitlementCheck =
   | { allowed: true;  tier: string; remaining: number | null }
@@ -50,6 +51,12 @@ export async function checkGenerationAllowed(): Promise<
     return { allowed: false, reason: 'not_authenticated' }
   }
 
+  // Paid plans off (default): planning is free. Any signed-in user may generate; the entitlement row is not even read.
+  // The abuse cap (a separate layer) is what limits volume.
+  if (!isPaidPlansEnabled()) {
+    return { allowed: true, userId: user.id, tier: 'free', remaining: null }
+  }
+
   try {
     const ent = await getOrCreateEntitlement(user.id)
 
@@ -72,6 +79,7 @@ export async function checkGenerationAllowed(): Promise<
  * No-op for explorer tier.
  */
 export async function consumeOneTrip(userId: string): Promise<void> {
+  if (!isPaidPlansEnabled()) return   // no credits exist while paid plans are off
   const admin = getSupabaseAdmin()
 
   const { data } = await (admin as any)
@@ -103,6 +111,11 @@ export async function getPlanState(userId: string): Promise<{
   is_subscriber: boolean
   last_session_id: string | null
 }> {
+  // Paid plans off: report an unlimited plan. The client treats `is_subscriber` as "no limit", so the header quota and
+  // every client paywall guard stay silent without touching the UI (the UI is removed in a later PR).
+  if (!isPaidPlansEnabled()) {
+    return { tier: 'free', trips_remaining: 0, trips_used: 0, is_subscriber: true, last_session_id: null }
+  }
   const ent = await getOrCreateEntitlement(userId)
   return {
     tier:             ent.tier,
