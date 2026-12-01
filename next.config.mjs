@@ -17,6 +17,14 @@ const nextConfig = {
   // mapping stays repointable. Add one line per partner.
   async redirects() {
     return [
+      // The pricing page is gone (planning is free; paid plans are off): old links land on the planner.
+      { source: '/es/precios',  destination: '/es/planificador', permanent: true },
+      { source: '/en/pricing',  destination: '/en/planner',      permanent: true },
+      { source: '/es/pricing',  destination: '/es/planificador', permanent: true },
+      { source: '/en/precios',  destination: '/en/planner',      permanent: true },
+      { source: '/precios',     destination: '/es/planificador', permanent: true },
+      { source: '/pricing',     destination: '/en/planner',      permanent: true },
+
       { source: '/livin', destination: '/guia/livin_condesa', permanent: false },
 
       // Livin → Livin Condesa slug rename (a second Livin property,

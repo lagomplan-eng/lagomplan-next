@@ -54,7 +54,6 @@ export default async function Footer() {
     { key: '/hotels',  labelKey: 'links.hotels'  },
     { key: '/experiences', labelKey: 'links.experiences' },
     { key: '/planner', labelKey: 'links.planner' },
-    { key: '/pricing', labelKey: 'links.pricing' },
   ] as const
 
   const connectLinks = [
