@@ -4,11 +4,10 @@
 // is not a security boundary.
 
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
 import type { User } from '@supabase/supabase-js'
 import { checkGenerationAllowed, consumeOneTrip } from '../../../lib/entitlements'
 import { getSupabaseAdmin, getSupabaseServer } from '../../../lib/supabase/server'
-import { ANON_TRIP_LIMIT } from '../../../lib/plan/limits'
+import { capBody, consumeAnonSlot, consumeUserSlot, requestLang, setAnonCookie } from '../../../lib/generation-cap'
 import { computeNights, isOvernight } from '../../../lib/planner/accommodations'
 import type { TripDestinationContext } from '../../../lib/planner/accommodations'
 import { validateAccommodations, hasValidDays } from '../../../lib/planner/validate-trip'
@@ -18,8 +17,6 @@ import { validateAccommodations, hasValidDays } from '../../../lib/planner/valid
 // Hobby plan is capped at 60 s; upgrade to Pro if you need this headroom.
 export const maxDuration = 300
 export const dynamic = 'force-dynamic'
-
-const ANON_COOKIE = 'anon_gen_count'
 
 // Structured error envelope. Every error path returns the same shape so the
 // client can branch on `code` instead of parsing free-form `error` strings.
@@ -95,6 +92,13 @@ export async function POST(req: NextRequest) {
     }))
 
     let authorizedUserId: string | null = null
+    // Set on the response when a new anonymous cookie id was minted by the daily cap.
+    let newAnonCookieId: string | undefined
+    const capResponse = (signedIn: boolean, retryAfter: number, anonId?: string) => {
+      const res = NextResponse.json(capBody(requestLang(req, body), signedIn), { status: 429, headers: { 'Retry-After': String(retryAfter) } })
+      if (anonId) setAnonCookie(res, anonId)
+      return res
+    }
 
     if (user) {
       if (isRegeneration) {
@@ -115,17 +119,18 @@ export async function POST(req: NextRequest) {
         }
 
         authorizedUserId = (check as { allowed: true; userId: string }).userId
+
+        // Invisible abuse cap: 20 new trips/day per account (see lib/generation-cap.ts).
+        const cap = await consumeUserSlot(user.id)
+        if (!cap.allowed) return capResponse(true, cap.retryAfter)
       }
 
     } else {
-      // Anonymous — enforce via cookie. Anon users cannot own a trip in the DB,
-      // so `isRegeneration` is always false here; the limit check stays.
-      const cookieStore = await cookies()
-      const anonCount   = parseInt(cookieStore.get(ANON_COOKIE)?.value ?? '0', 10)
-
-      if (anonCount >= ANON_TRIP_LIMIT) {
-        return err(401, 'anon_limit_reached', 'Please sign up to continue generating trips')
-      }
+      // Anonymous: no lifetime limit. Only the invisible daily cap (5/day by cookie id, salted IP hash as a backstop).
+      // Anon users cannot own a trip, so `isRegeneration` is always false here.
+      const cap = await consumeAnonSlot(req)
+      if (!cap.allowed) return capResponse(false, cap.retryAfter)
+      newAnonCookieId = cap.anonCookieId
     }
 
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -339,19 +344,7 @@ export async function POST(req: NextRequest) {
 
     const response = NextResponse.json(data)
 
-    if (!authorizedUserId && !isRegeneration) {
-      // Anonymous new trip: set cookie so the next attempt is blocked server-side.
-      // (Anonymous users can't own a trip → isRegeneration is always false here,
-      // but the guard is kept explicit to mirror the authenticated path.)
-      const cookieStore = await cookies()
-      const prev = parseInt(cookieStore.get(ANON_COOKIE)?.value ?? '0', 10)
-      response.cookies.set(ANON_COOKIE, String(prev + 1), {
-        maxAge:   60 * 60 * 24 * 30,  // 30 days
-        httpOnly: true,
-        sameSite: 'lax',
-        path:     '/',
-      })
-    }
+    if (newAnonCookieId) setAnonCookie(response, newAnonCookieId)
 
     return response
 

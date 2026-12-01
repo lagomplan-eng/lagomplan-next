@@ -72,7 +72,7 @@ export type GenResult = {
 }
 
 export type GenError = {
-  kind: 'auth' | 'paywall' | 'network' | 'server' | 'timeout' | 'unknown'
+  kind: 'auth' | 'paywall' | 'cap' | 'network' | 'server' | 'timeout' | 'unknown'
   message: string
   status?: number
 }
@@ -107,6 +107,7 @@ function stageFromProgress(p: number): Tier {
 function classifyError(status: number | null, message: string): GenError {
   if (status === 401) return { kind: 'auth',    message, status }
   if (status === 402) return { kind: 'paywall', message, status }
+  if (status === 429) return { kind: 'cap',     message, status }
   const m = message.toLowerCase()
   if (m.includes('timeout') || status === 504) return { kind: 'timeout', message, status: status ?? 504 }
   if (m.includes('failed to fetch') || m.includes('networkerror')) return { kind: 'network', message }
