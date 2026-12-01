@@ -1,92 +1,39 @@
 /**
  * components/smart-finds/IconZone.tsx
  *
- * Shared icon surface used by both ProductCard and HeroCard. Renders
- * the SAND-coloured panel with a dotted PINE pattern overlay and the
- * product's SVG glyph centred on top.
+ * The top panel of a product that has no photo: the sand panel with a dotted pine pattern and the product's SVG
+ * glyph centred. Products WITH a photo never use this: <ProductTile> / <HeroCard> render the photo on cream.
  *
- * Pure render — safe in Server Components.
+ * Pure render: safe in Server Components.
  */
 
-import Image from 'next/image'
 import type { Product } from '../../lib/smart-finds'
 import { ICONS } from '../../lib/smart-finds'
-import { PINE, SAND } from './tokens'
 
 interface Props {
   product: Product
+  /** Panel height in px (72 on cards). */
   height?: number
-  /** Background color for the panel — defaults to SAND. HeroCard
-   *  overrides this on hover via a wrapper. */
-  background?: string
-  /** Prefix for the SVG pattern ID so two zones for the same product
-   *  on the same page don't collide (e.g. hero + grid). */
-  idPrefix?:   string
+  /** Prefix for the SVG pattern id so two zones for the same product on one page don't collide. */
+  idPrefix?: string
 }
 
-export default function IconZone({
-  product,
-  height = 72,
-  background = SAND,
-  idPrefix = 'd',
-}: Props) {
+const PINE = 'rgb(var(--pine-rgb))'
+
+export default function IconZone({ product, height = 72, idPrefix = 'd' }: Props) {
   const renderIcon = product.icon ? ICONS[product.icon] : null
-  const patternId  = `${idPrefix}${product.id}`
-
-  // Real product photo — replaces the SVG glyph + dotted pattern.
-  //
-  // object-fit: contain (not cover) — this is a product catalog, not a
-  // hero photo. Showing the entire product (even with padding around it)
-  // wins over cropping out half the product to fill the slot edge-to-
-  // edge. Standard pattern for retail listings (Amazon / Shopify / Etsy
-  // all use contain on product tiles for the same reason).
-  //
-  // White background (NOT the caller-passed background) — product photos
-  // are overwhelmingly white-backgrounded (Amazon-style). Matching them
-  // with white removes the visible rectangle around the product that
-  // SAND created. The SVG-glyph branch below still uses SAND because
-  // those tiles ARE the decorative chrome, not a transparency layer.
-  //
-  // Padding gives the product breathing room against the card edges.
-  if (product.image) {
-    return (
-      <div style={{
-        width: '100%', height, background: '#FFFFFF',
-        position: 'relative', overflow: 'hidden', flexShrink: 0,
-      }}>
-        <Image
-          src={product.image}
-          alt={`${product.brand} ${product.name}`}
-          fill
-          sizes="(max-width: 720px) 100vw, (max-width: 1140px) 50vw, 360px"
-          style={{ objectFit: 'contain', padding: 16 }}
-        />
-      </div>
-    )
-  }
-
+  const patternId = `${idPrefix}${product.id}`
   return (
-    <div style={{
-      width: '100%', height, background,
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      position: 'relative', overflow: 'hidden', flexShrink: 0,
-      transition: 'background .2s',
-    }}>
-      {/* Dotted PINE pattern overlay — gives the panel a printed,
-          editorial feel without competing with the icon. */}
-      <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: .3 }}>
+    <div style={{ height }} className="relative flex w-full flex-none items-center justify-center overflow-hidden bg-sand">
+      <svg aria-hidden="true" className="absolute inset-0 size-full opacity-30">
         <defs>
           <pattern id={patternId} width="16" height="16" patternUnits="userSpaceOnUse">
-            <circle cx="8" cy="8" r=".6" fill={`${PINE}30`} />
+            <circle cx="8" cy="8" r=".6" fill="rgb(var(--pine-rgb) / 0.19)" />
           </pattern>
         </defs>
         <rect width="100%" height="100%" fill={`url(#${patternId})`} />
       </svg>
-      {renderIcon && (
-        <div style={{ position: 'relative', opacity: .78 }}>
-          {renderIcon(PINE)}
-        </div>
-      )}
+      {renderIcon && <div className="relative opacity-80">{renderIcon(PINE)}</div>}
     </div>
   )
 }

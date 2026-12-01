@@ -20,13 +20,14 @@
  * as the worldcup-stays data on the same page.
  */
 
-import Image from 'next/image'
 import {
   getProducts,
   type Product as SmartFind,
   type SmartFindCategory,
 } from '../../lib/smart-finds'
-import { CardTitle, Eyebrow, InfoCard, SectionTitle, Tag } from '../design'
+import { ProductTile, SectionTitle, TextLink } from '../design'
+import { storeName } from '../smart-finds/store'
+import { toSentenceCase } from '../smart-finds/text'
 
 const CATEGORY_LABEL: Record<SmartFindCategory, { es: string; en: string }> = {
   avion:      { es: 'El kit del avión',          en: 'The flight kit'            },
@@ -55,7 +56,7 @@ export default async function SmartFindsSection({ locale }: Props) {
     sub:       isES
       ? 'Productos de viaje que pasamos por nuestros propios viajes — no listas patrocinadas.'
       : 'Travel products that survived our own trips — not sponsored lists.',
-    cta:       isES ? 'Ver →'                                             : 'View →',
+    cta:       isES ? 'Ver en'                                            : 'View on',
   }
 
   return (
@@ -94,49 +95,30 @@ interface CardProps {
 
 function SmartFindCard({ product, categoryLabel, cta }: CardProps) {
   const hasLink = product.link && product.link !== '#'
-
+  const store = storeName(product.where)
   return (
-    <InfoCard as="article" size="sm" className="w-[280px] flex-none snap-start transition-transform hover:-translate-y-0.5">
-      <div className="flex h-full flex-col">
-        <Eyebrow className="!mb-3.5">{categoryLabel}</Eyebrow>
-
-        {/* Image / emoji glyph. New DB-seeded products carry `image`
-            (white-bg product shot); legacy hotels-strip products fall
-            back to the emoji glyph from the static catalog. */}
-        {product.image ? (
-          <div className="relative mb-3.5 h-[140px] w-full overflow-hidden bg-white">
-            <Image
-              src={product.image}
-              alt={`${product.brand} ${product.name}`}
-              fill
-              sizes="280px"
-              className="object-contain p-3"
-            />
-          </div>
-        ) : product.emoji ? (
-          <div className="mb-3 text-[32px] leading-none">{product.emoji}</div>
-        ) : null}
-        <p className="m-0 mb-1 font-sans text-micro font-bold uppercase tracking-[.12em] text-sage-text">{product.brand}</p>
-        <CardTitle as="h3" className="mb-3 !text-h4">{product.name}</CardTitle>
-
-        <div className="mb-3.5"><Tag>{product.tag}</Tag></div>
-
-        {/* Opinion — clamp to 5 lines so cards stay roughly the same height */}
-        <p className="m-0 mb-4 line-clamp-5 font-sans text-small text-ink-body">{product.opinion}</p>
-
-        {/* Footer: price · where + CTA */}
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-line-soft pt-3">
-          <div className="min-w-0">
-            <p className="m-0 font-sans text-small font-semibold text-pine">{product.price}</p>
-            <p className="m-0 mt-0.5 font-sans text-micro font-semibold uppercase tracking-[.08em] text-label">{product.where}</p>
-          </div>
-          <a
-            href={hasLink ? product.link : '#'}
-            {...(hasLink ? { target: '_blank', rel: 'noopener noreferrer sponsored' } : {})}
-            className="whitespace-nowrap font-sans text-button-sm font-semibold text-pine no-underline"
-          >{cta}</a>
-        </div>
-      </div>
-    </InfoCard>
+    <ProductTile
+      className="w-[280px] flex-none snap-start"
+      sizes="280px"
+      eyebrow={categoryLabel}
+      {...(product.image ? { image: { src: product.image, alt: `${product.brand} ${product.name}` } } : {})}
+      {...(!product.image && product.emoji ? { media: <div aria-hidden="true" className="flex h-[72px] items-center justify-center bg-sand text-[32px] leading-none">{product.emoji}</div> } : {})}
+      brand={product.brand}
+      name={product.name}
+      tag={toSentenceCase(product.tag)}
+      opinion={product.opinion}
+      opinionLines={5}
+      price={product.price}
+      where={product.where}
+      action={
+        <TextLink
+          href={hasLink ? product.link : '#'}
+          {...(hasLink ? { target: '_blank', rel: 'noopener noreferrer sponsored' } : {})}
+          arrow="↗"
+          aria-label={`${cta} ${store}: ${product.brand} ${product.name}`}
+          className="flex-none whitespace-nowrap"
+        >{cta} {store}</TextLink>
+      }
+    />
   )
 }

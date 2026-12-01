@@ -20,9 +20,7 @@ import FilterableKits    from '../../../../components/smart-finds/FilterableKits
 import PainStrip, { type PainStripItem } from '../../../../components/smart-finds/PainStrip'
 import EmailSignup       from '../../../../components/smart-finds/EmailSignup'
 import PageViewHook      from '../../../../components/smart-finds/PageViewHook'
-import {
-  PINE, SAGE, SAND, CREAM, MUTED, CARD_RADIUS,
-} from '../../../../components/smart-finds/tokens'
+import { ClosingBlock, PageHero } from '../../../../components/design'
 
 // ISR — the catalog is editorial content that changes infrequently. One-hour
 // revalidation keeps Studio edits visible within an hour without thrashing
@@ -92,195 +90,77 @@ export default async function Page({ params }: Props) {
     Object.fromEntries(products.map(p => [p.id, p]))
 
   return (
-    <main
-      className="pt-[100px] min-h-screen"
-      style={{ background: CREAM, color: PINE }}
-    >
+    <main className="min-h-screen bg-cream pt-[100px] text-pine">
       {/* Analytics: kit page view (Meta ViewContent + GA view_item) */}
       <PageViewHook kitId="familias" locale={isES ? 'es' : 'en'} persona="familias" />
 
-      {/* ── MASTHEAD ─────────────────────────────────────────────────── */}
-      <header>
-        <div className="page-inner">
-
-          {/* Section-label row — line-free. Spacing carries the
-              relationship between the two labels; the horizontal rule
-              between them was the most "magazine layout" tell on the
-              whole page. */}
-          <div style={{
-            padding: '36px 0 0',
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            gap: 16, flexWrap: 'wrap',
-          }}>
-            <div style={{
-              fontFamily: 'var(--font-sans)', fontSize: 9, fontWeight: 700,
-              letterSpacing: '.24em', color: SAGE,
-            }}>{isES ? 'SMART FINDS / FAMILIAS' : 'SMART FINDS / FAMILIES'}</div>
-            <div style={{
-              fontFamily: 'var(--font-sans)', fontSize: 9,
-              letterSpacing: '.14em', color: MUTED,
-            }}>VOL. 01 · 2026</div>
-          </div>
-
-          {/* Title + editor's note split */}
-          <div
-            className="grid grid-cols-[5fr_3fr] max-[820px]:grid-cols-1"
-            style={{
-              padding: '28px 0 0', gap: 72, alignItems: 'end',
-            }}
-          >
-            <div>
-              <h1 style={{
-                fontFamily: 'var(--font-display)', fontWeight: 900,
-                color: PINE, lineHeight: .88, letterSpacing: '-.03em',
-                marginBottom: 20, fontSize: 76,
-              }}
-                className="max-[640px]:!text-[52px]"
-              >
-                Smart<br />Finds
-              </h1>
-              <p style={{
-                fontFamily: 'var(--font-sans)', fontSize: 15,
-                color: '#7A7773', lineHeight: 1.65, maxWidth: 420,
-              }}>
-                {isES
-                  ? 'Nueve kits curados para viajar bien. Lo que sí llevar, por qué, y dónde conseguirlo.'
-                  : 'Nine curated kits for traveling well. What to actually pack, why, and where to find it.'}
-              </p>
-            </div>
-
-            {/* Editor's note */}
-            <div style={{
-              borderLeft: `2px solid ${PINE}`, paddingLeft: 24, paddingBottom: 6,
-            }}>
-              <div style={{
-                fontFamily: 'var(--font-sans)', fontSize: 8, fontWeight: 700,
-                letterSpacing: '.2em', color: PINE, opacity: .35, marginBottom: 12,
-              }}>{isES ? 'NOTA DE LA EDITORA' : 'EDITOR’S NOTE'}</div>
-              <p style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: 14, color: PINE, lineHeight: 1.75, marginBottom: 14,
-              }}>{isES
+      <div className="mx-auto max-w-[1280px] px-[18px] pb-24 pt-8 md:px-6">
+        {/* Hero: title + sentence on the left, the editor's note as a quote card on the right (the only Fraunces italic). */}
+        <PageHero
+          eyebrow={`${isES ? 'Smart Finds / Familias' : 'Smart Finds / Families'} · Vol. 01 · 2026`}
+          title={<>Smart<br />Finds</>}
+          body={isES
+            ? 'Nueve kits curados para viajar bien. Lo que sí llevar, por qué, y dónde conseguirlo.'
+            : 'Nine curated kits for traveling well. What to actually pack, why, and where to find it.'}
+          visual={
+            <figure data-editor-note className="m-0 w-full max-w-[520px] rounded-info border border-line-sage bg-white p-8 max-md:p-6">
+              <figcaption className="mb-4 font-sans text-[12px] font-semibold uppercase tracking-[0.12em] text-sage-text">{isES ? 'Nota de la editora' : 'Editor’s note'}</figcaption>
+              <blockquote className="m-0 font-display text-[22px] font-medium italic leading-[1.55] text-pine">{isES
                 ? '“Viajar con un toddler y un bebé no es un viaje más difícil. Es una categoría distinta. Esta selección la construimos para eso.”'
-                : '“Traveling with a toddler and a baby isn’t a harder trip. It’s a different category. This selection was built for that.”'}</p>
-              <div style={{
-                fontFamily: 'var(--font-sans)', fontSize: 9, color: MUTED,
-              }}>{isES
+                : '“Traveling with a toddler and a baby isn’t a harder trip. It’s a different category. This selection was built for that.”'}</blockquote>
+              <p className="m-0 mt-5 font-sans text-tiny text-label">{isES
                 ? '✱ Usamos enlaces de afiliados. Sin costo para ti.'
-                : '✱ Affiliate links. No cost to you.'}</div>
+                : '✱ Affiliate links. No cost to you.'}</p>
+            </figure>
+          }
+        />
+
+        {/* 2-metric strip */}
+        <dl className="m-0 mt-10 flex gap-14">
+          {([
+            ['09', isES ? 'kits curados'        : 'curated kits'],
+            ['0',  isES ? 'patrocinios pagados' : 'paid sponsorships'],
+          ] as const).map(([n, l]) => (
+            <div key={l}>
+              <dd className="m-0 font-sans text-[28px] font-bold leading-none text-pine">{n}</dd>
+              <dt className="mt-1 font-sans text-tiny text-label">{l}</dt>
             </div>
-          </div>
+          ))}
+        </dl>
 
-          {/* 2-metric strip — no border-top, no border-right between
-              metrics. Just two stat blocks with horizontal gap. */}
-          <div style={{
-            display: 'flex', gap: 56,
-            marginTop: 40,
-            paddingBottom: 32,
-          }}>
-            {([
-              ['09', isES ? 'kits curados'          : 'curated kits'],
-              ['0',  isES ? 'patrocinios pagados'   : 'paid sponsorships'],
-            ] as const).map(([n, l]) => (
-              <div key={l}>
-                <div style={{
-                  fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 900, color: PINE,
-                }}>{n}</div>
-                <div style={{
-                  fontFamily: 'var(--font-sans)', fontSize: 11, color: MUTED,
-                  marginTop: 4,
-                }}>{l}</div>
-              </div>
-            ))}
-          </div>
-
-        </div>
-      </header>
-
-      {/* ── KITS ──────────────────────────────────────────────────────── */}
-      <div className="page-inner" style={{ padding: '40px 24px 100px' }}>
-        {/* Pain strip — 3 curated quotes, one per persona. Stays fixed
-            regardless of the FilterBar selection so the pain → audience
-            mapping reads at the top of the page. */}
-        <div style={{ marginBottom: 64 }}>
+        {/* Pain strip: 3 curated quotes, one per persona, as plain chips. Fixed regardless of the filter. */}
+        <div className="mb-14 mt-10">
           <PainStrip items={PAIN_TRIO} kits={kits} />
         </div>
 
-        {/* Filterable kit list — client island for the persona filter
-            state. The masthead + planner CTA + newsletter stay server. */}
+        {/* Filterable kit list: client island for the persona filter state. */}
         <FilterableKits kits={kits} productsById={productsById} />
 
-        {/* PLANNER CTA — same Pine block treatment as Hotels' PlannerBridgeCTA,
-            with the site-wide 14-px radius so the corner softness reads
-            consistently across surfaces. */}
-        <div
-          className="grid grid-cols-[1fr_auto] max-[640px]:grid-cols-1"
-          style={{
-            background: PINE, padding: '48px 52px', marginTop: 96,
-            gap: 48, alignItems: 'center',
-            borderRadius: CARD_RADIUS,
-          }}
-        >
+        {/* Newsletter */}
+        <section className="mt-20 grid grid-cols-2 items-center gap-12 max-[820px]:grid-cols-1">
           <div>
-            <div style={{
-              fontFamily: 'var(--font-sans)', fontSize: 8, fontWeight: 700,
-              letterSpacing: '.2em', color: SAGE, marginBottom: 12,
-            }}>{isES ? 'ANTES DE EMPACAR' : 'BEFORE YOU PACK'}</div>
-            <h3 style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: 28, fontWeight: 700, color: SAND,
-              lineHeight: 1.1, marginBottom: 12,
-            }}>{isES ? '¿Ya tienes el itinerario?' : 'Got the itinerary?'}</h3>
-            <p style={{
-              fontFamily: 'var(--font-sans)', fontSize: 13,
-              color: `${SAND}75`, lineHeight: 1.6, maxWidth: 440,
-            }}>{isES
-              ? 'El mejor kit de viaje no sirve de nada si no sabes adónde vas. Genera tu plan completo en 60 segundos.'
-              : 'The best travel kit is useless without a plan. Generate your full itinerary in 60 seconds.'}</p>
-          </div>
-          <a
-            href={isES ? '/es/planificador' : '/en/planner'}
-            style={{
-              background: SAND, color: PINE,
-              fontFamily: 'var(--font-sans)', fontSize: 10, fontWeight: 700,
-              letterSpacing: '.14em',
-              padding: '16px 28px', whiteSpace: 'nowrap',
-              textDecoration: 'none', display: 'inline-block',
-              justifySelf: 'start',
-            }}
-          >{isES ? 'PLANEA CON IA →' : 'PLAN WITH AI →'}</a>
-        </div>
-
-        {/* EMAIL */}
-        <div
-          className="grid grid-cols-2 max-[820px]:grid-cols-1"
-          style={{
-            marginTop: 72, paddingTop: 56, gap: 72, alignItems: 'center',
-          }}
-        >
-          <div>
-            <div style={{
-              fontFamily: 'var(--font-sans)', fontSize: 8, fontWeight: 700,
-              letterSpacing: '.2em', color: SAGE, marginBottom: 12,
-            }}>{isES ? 'EL ITINERARIO' : 'THE NEWSLETTER'}</div>
-            <h3 style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: 26, fontWeight: 700, color: PINE,
-              lineHeight: 1.2, marginBottom: 10,
-            }}>{isES
+            <p className="m-0 mb-3 font-sans text-[12px] font-semibold uppercase tracking-[0.12em] text-sage-text">{isES ? 'El itinerario' : 'The newsletter'}</p>
+            <h2 className="m-0 font-sans text-[28px] font-bold leading-[1.15] text-pine">{isES
               ? <>Nuevos kits y guías,<br />directo a tu correo</>
-              : <>New kits and guides,<br />straight to your inbox</>}</h3>
-            <p style={{
-              fontFamily: 'var(--font-sans)', fontSize: 13,
-              color: MUTED, lineHeight: 1.65,
-            }}>{isES
+              : <>New kits and guides,<br />straight to your inbox</>}</h2>
+            <p className="m-0 mt-3 font-sans text-body text-ink-body">{isES
               ? 'Sin spam. Una vez por semana, desde la perspectiva de alguien que viaja con niños.'
               : 'No spam. Once a week, from someone who travels with kids.'}</p>
           </div>
           <div>
             <EmailSignup locale={isES ? 'es' : 'en'} />
           </div>
-        </div>
+        </section>
+
+        {/* Closing block: the page's last section and its only dark button. */}
+        <ClosingBlock
+          className="mt-20"
+          title={isES ? '¿Ya tienes el itinerario?' : 'Got the itinerary?'}
+          body={isES
+            ? 'El mejor kit de viaje no sirve de nada si no sabes adónde vas. Genera tu plan completo en 60 segundos.'
+            : 'The best travel kit is useless without a plan. Generate your full itinerary in 60 seconds.'}
+          cta={{ label: isES ? 'Planea con IA →' : 'Plan with AI →', href: isES ? '/es/planificador' : '/en/planner' }}
+        />
       </div>
     </main>
   )

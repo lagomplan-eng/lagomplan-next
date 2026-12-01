@@ -3,22 +3,19 @@
 /**
  * components/smart-finds/FilterableKits.tsx
  *
- * Client island that owns the persona-filter state for the Smart Finds
- * page. Renders the FilterBar (4 pills + count) and the filtered list
- * of KitSections.
+ * Client island that owns the persona-filter state for the Smart Finds page. Renders the filter chips (design
+ * `Chip`, aria-pressed) with the kit count, and the filtered list of KitSections.
  *
  * Why a client island instead of the whole page going client:
- *   - The page's masthead, PainStrip, planner CTA, and newsletter
- *     block are static and don't need state, so they stay server-
- *     rendered for SSR/SEO
+ *   - The page's masthead, pain strip, newsletter and closing block are static and stay server-rendered (SSR/SEO)
  *   - `generateMetadata` stays a server export in page.tsx
  *   - Only the kit list re-renders on filter changes
  */
 
 import { useMemo, useState } from 'react'
 import type { Kit, Persona, Product } from '../../lib/smart-finds'
+import { Chip } from '../design'
 import KitSection from './KitSection'
-import { PINE, SAND, MUTED, BORDER } from './tokens'
 
 type FilterId = 'all' | Persona
 
@@ -46,66 +43,22 @@ export default function FilterableKits({ kits, productsById }: Props) {
 
   return (
     <div>
-      {/* Filter bar */}
-      <div style={{
-        display: 'flex', flexWrap: 'wrap', gap: 8,
-        marginBottom: 8,
-      }}>
-        {FILTERS.map(f => {
-          const isActive = f.id === active
-          return (
-            <button
-              key={f.id}
-              onClick={() => setActive(f.id)}
-              style={{
-                fontFamily:    'var(--font-sans)',
-                fontSize:      12,
-                fontWeight:    600,
-                padding:       '8px 18px',
-                borderRadius:  999,
-                border:        isActive ? 'none' : `1px solid ${BORDER}`,
-                background:    isActive ? PINE : 'transparent',
-                color:         isActive ? SAND : MUTED,
-                cursor:        'pointer',
-                transition:    'all .15s',
-              }}
-            >
-              {f.label}
-            </button>
-          )
-        })}
+      <div role="group" aria-label="Filtrar kits" className="mb-2 flex flex-wrap gap-2">
+        {FILTERS.map(f => (
+          <Chip key={f.id} label={f.label} selected={f.id === active} onClick={() => setActive(f.id)} />
+        ))}
       </div>
 
-      {/* Count label */}
-      <div style={{
-        fontFamily:    'var(--font-sans)',
-        fontSize:      11,
-        color:         MUTED,
-        letterSpacing: '.04em',
-        marginBottom:  56,
-      }}>
-        {countLabel}
-      </div>
+      <p aria-live="polite" className="m-0 mb-14 font-sans text-tiny text-label">{countLabel}</p>
 
-      {/* Filtered kit list */}
       {visible.length === 0 ? (
-        <div style={{
-          padding: '48px 0', textAlign: 'center',
-          fontFamily: 'var(--font-display)',
-          fontSize: 16, color: MUTED,
-        }}>
-          Sin kits para esta selección.
-        </div>
+        <p className="m-0 py-12 text-center font-sans text-body text-label">Sin kits para esta selección.</p>
       ) : (
         visible.map((kit, i) => (
           <div key={kit.id}>
             <KitSection kit={kit} isLast={i === visible.length - 1} productsById={productsById} />
             {i < visible.length - 1 && (
-              <div style={{
-                display: 'flex', justifyContent: 'center',
-                margin: '80px 0',
-                fontFamily: 'var(--font-sans)', fontSize: 11, color: MUTED,
-              }}>✦</div>
+              <div aria-hidden="true" className="my-20 flex justify-center font-sans text-tiny text-label">✦</div>
             )}
           </div>
         ))

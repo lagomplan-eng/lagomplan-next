@@ -13,7 +13,7 @@ import { cx } from './cx'
 
 interface Props {
   eyebrow: string
-  title: string
+  title: ReactNode
   body: string
   /** Optional outline button. */
   action?: { label: string; href: string }

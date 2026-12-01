@@ -1,42 +1,20 @@
 /**
  * components/smart-finds/PersonaBadge.tsx
  *
- * Small persona-coloured pill shown in each KitSection header next to
- * the "KIT NN" eyebrow. Three palettes — one per persona — so a kit's
- * audience reads at a glance during scroll.
+ * The audience of a kit, next to its "KIT NN" eyebrow: a plain sage tag (design foundation, no per-persona colours).
  *
- * Pure render — safe in Server Components.
+ * Pure render: safe in Server Components.
  */
 
 import type { Persona } from '../../lib/smart-finds'
+import { Tag } from '../design'
 
-const PALETTE: Record<Persona, { bg: string; fg: string; label: string }> = {
-  familias: { bg: '#E1F5EE', fg: '#085041', label: 'Familias' },
-  parejas:  { bg: '#EEEDFE', fg: '#26215C', label: 'Escapadas' },
-  fan:      { bg: '#FAEEDA', fg: '#412402', label: 'Fan'      },
+const LABEL: Record<Persona, string> = {
+  familias: 'Familias',
+  parejas:  'Escapadas',
+  fan:      'Fan',
 }
 
-interface Props {
-  persona: Persona
-}
-
-export default function PersonaBadge({ persona }: Props) {
-  const { bg, fg, label } = PALETTE[persona]
-  return (
-    <span style={{
-      display:        'inline-block',
-      background:     bg,
-      color:          fg,
-      fontFamily:     'var(--font-sans)',
-      fontSize:       10,
-      fontWeight:     700,
-      letterSpacing:  '.1em',
-      textTransform:  'uppercase',
-      padding:        '3px 10px',
-      borderRadius:   999,
-      whiteSpace:     'nowrap',
-    }}>
-      {label}
-    </span>
-  )
+export default function PersonaBadge({ persona }: { persona: Persona }) {
+  return <Tag className="!px-3 !py-1 !text-tiny uppercase tracking-[0.08em]">{LABEL[persona]}</Tag>
 }

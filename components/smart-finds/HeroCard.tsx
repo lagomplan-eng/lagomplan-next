@@ -3,21 +3,17 @@
 /**
  * components/smart-finds/HeroCard.tsx
  *
- * Full-width horizontal hero card for the featured product in each kit
- * section. 200-px IconZone on the left, editorial body on the right.
- * Reads as the editorial anchor for the kit; the 2×2 grid below
- * supports it.
- *
- * Client component for the same border-flip hover behaviour as
- * ProductCard. Stacks vertically below 720px so the icon zone doesn't
- * crush on mobile.
+ * The featured product of a kit: a horizontal card (photo on the left, on cream, 3:2, contain; stacked on mobile).
+ * White, 1px sage border, radius 12. Same text link as the grid cards: "Ver en Amazon ↗".
+ * Analytics: events.affiliateClicked, exactly as before (surface 'smart-finds-hero').
  */
 
-import { useState } from 'react'
+import Image from 'next/image'
 import type { Product } from '../../lib/smart-finds'
+import { Tag, TextLink } from '../design'
 import IconZone from './IconZone'
-import { PINE, SAGE, SAND, SURFACE, MUTED, BORDER, CARD_RADIUS } from './tokens'
 import { toSentenceCase } from './text'
+import { storeName } from './store'
 import { events } from '../../lib/analytics'
 import { providerFromUrl } from '../../lib/analytics/provider'
 
@@ -26,111 +22,46 @@ interface Props {
 }
 
 export default function HeroCard({ product }: Props) {
-  const [hov, setHov] = useState(false)
-
+  const store = storeName(product.where)
   return (
-    <div
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-      style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        border: `1.5px solid ${hov ? PINE : BORDER}`,
-        borderRadius: CARD_RADIUS,
-        background: SURFACE,
-        marginBottom: 16,                // separates hero from the grid below
-        transition: 'border-color .15s',
-        overflow: 'hidden',              // clips IconZone corners to the rounded card
-      }}
-    >
-      {/* Icon zone — left column, fixed 200px on desktop. On mobile the
-          parent flex-wraps and this becomes full-width on top.
-          Background: white when the product has a real photo (so the
-          white-background product photos blend seamlessly), SAND when
-          it's a decorative SVG glyph (which uses SAND as chrome). */}
-      <div style={{
-        width: 200, minWidth: 200, flexShrink: 0,
-        background: product.image
-          ? '#FFFFFF'
-          : (hov ? `${PINE}08` : SAND),
-        transition: 'background .2s',
-        flexGrow: 1, // lets it span when wrapped on mobile
-      }}>
-        <IconZone product={product} height={220} background="transparent" idPrefix="h" />
-      </div>
-
-      {/* Content — right column */}
-      <div style={{
-        flex: 1, minWidth: 280,
-        padding: '28px 32px',
-        display: 'flex', flexDirection: 'column', justifyContent: 'center',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-          <div style={{
-            fontFamily: 'var(--font-sans)', fontSize: 9, fontWeight: 700,
-            letterSpacing: '.18em', color: SAGE,
-          }}>{product.brand}</div>
-          {/* DESTACADO — proper rounded pill instead of the square Pine-tinted
-              chip; matches the archetype pill chrome on Hotels. */}
-          <div style={{
-            background: `${PINE}10`,
-            borderRadius: 999,
-            padding: '3px 10px',
-          }}>
-            <span style={{
-              fontFamily: 'var(--font-sans)', fontSize: 9, fontWeight: 700,
-              letterSpacing: '.12em', color: PINE,
-            }}>Destacado</span>
-          </div>
+    <article data-card="product-hero" className="mb-4 flex flex-col overflow-hidden rounded-info border border-line-sage bg-white md:flex-row">
+      {product.image ? (
+        <div className="relative aspect-[3/2] w-full flex-none bg-cream md:w-[360px]">
+          <Image src={product.image} alt={`${product.brand} ${product.name}`} fill sizes="(max-width: 768px) 100vw, 360px" className="object-contain p-4 mix-blend-multiply" />
         </div>
+      ) : (
+        <div className="w-full flex-none md:w-[360px]"><IconZone product={product} height={240} idPrefix="h" /></div>
+      )}
 
-        <div style={{
-          fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700,
-          color: PINE, lineHeight: 1.15, marginBottom: 8,
-        }}>{product.name}</div>
-
-        <div style={{
-          fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 500,
-          color: MUTED, marginBottom: 14, letterSpacing: 0,
-        }}>{toSentenceCase(product.tag)}</div>
-
-        <p style={{
-          fontFamily: 'var(--font-display)', fontSize: 15,
-          color: '#5A5754', lineHeight: 1.75, maxWidth: 480, marginBottom: 22,
-        }}>{product.opinion}</p>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 24, flexWrap: 'wrap' }}>
+      <div className="flex flex-1 flex-col justify-center gap-2 p-6 md:p-8">
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="m-0 font-sans text-tiny font-semibold uppercase tracking-[0.12em] text-sage-text">{product.brand}</p>
+          <Tag className="!px-3 !py-1 !text-tiny">Destacado</Tag>
+        </div>
+        <h3 className="m-0 font-sans text-[24px] font-bold leading-[1.2] text-pine [text-wrap:balance]">{product.name}</h3>
+        <p className="m-0 font-sans text-small text-sage-text">{toSentenceCase(product.tag)}</p>
+        <p className="m-0 mt-1 max-w-[520px] font-sans text-body text-ink-card">{product.opinion}</p>
+        <div className="mt-3 flex flex-wrap items-center gap-x-8 gap-y-2">
           <div>
-            <div style={{
-              fontFamily: 'var(--font-sans)', fontSize: 16, fontWeight: 700, color: PINE,
-            }}>{product.price}</div>
-            <div style={{
-              fontFamily: 'var(--font-sans)', fontSize: 11, color: MUTED, marginTop: 2,
-            }}>{product.where}</div>
+            <p className="m-0 font-sans text-[16px] font-bold text-pine">{product.price}</p>
+            <p className="m-0 mt-0.5 font-sans text-tiny text-label">{product.where}</p>
           </div>
-          <a
+          <TextLink
             href={product.link}
             target="_blank"
             rel="noopener noreferrer sponsored"
+            arrow="↗"
+            aria-label={`Ver en ${store}: ${product.brand} ${product.name}`}
+            className="whitespace-nowrap"
             onClick={() => events.affiliateClicked({
               provider: providerFromUrl(product.link),
-              surface:  'smart-finds-hero',
+              surface: 'smart-finds-hero',
               category: 'product',
-              meta:     { product_id: product.id, brand: product.brand },
+              meta: { product_id: product.id, brand: product.brand },
             })}
-            style={{
-              background: hov ? PINE : 'transparent',
-              color:      hov ? '#FFFFFF' : PINE,
-              border: `1px solid ${PINE}`,
-              borderRadius: 999,
-              fontFamily: 'var(--font-sans)',
-              fontSize: 13, fontWeight: 600,
-              padding: '10px 22px', textDecoration: 'none',
-              transition: 'all .14s', whiteSpace: 'nowrap',
-            }}
-          >Ver en Amazon →</a>
+          >Ver en {store}</TextLink>
         </div>
       </div>
-    </div>
+    </article>
   )
 }
