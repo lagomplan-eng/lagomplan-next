@@ -141,7 +141,9 @@ export function GenerationSurface({
       ) : (
         <div className="flex flex-col items-center gap-5 w-full max-w-[460px]">
           <p className="font-display italic text-[16px] text-[#4F6F68] leading-relaxed text-center">
-            {error?.kind === 'paywall'
+            {error?.kind === 'cap' && error.message
+              ? error.message
+              : error?.kind === 'paywall'
               ? (isES
                   ? 'Necesitas un crédito para generar este viaje.'
                   : 'You need a credit to generate this trip.')

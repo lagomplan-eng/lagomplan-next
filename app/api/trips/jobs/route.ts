@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import type { User } from '@supabase/supabase-js'
 import { checkGenerationAllowed } from '../../../../lib/entitlements'
+import { capBody, consumeUserSlot, requestLang } from '../../../../lib/generation-cap'
 import { getSupabaseAdmin, getSupabaseServer } from '../../../../lib/supabase/server'
 import { REF_COOKIE, sanitizeRefSource } from '../../../../lib/attribution/ref-source'
 
@@ -134,6 +135,13 @@ export async function POST(req: NextRequest) {
         const reason = (check as { allowed: false; reason: string }).reason
         if (reason === 'error') return err(503, 'entitlement_check_failed', 'Service temporarily unavailable')
         return err(402, 'no_credits', 'No credits remaining', { reason })
+      }
+
+      // Invisible abuse cap: 20 new trips/day per account (see lib/generation-cap.ts). After the dedupe above, so a
+      // refresh that returns the same job is never counted twice.
+      const cap = await consumeUserSlot(user.id)
+      if (!cap.allowed) {
+        return NextResponse.json(capBody(requestLang(req, body), true), { status: 429, headers: { 'Retry-After': String(cap.retryAfter) } })
       }
     }
 

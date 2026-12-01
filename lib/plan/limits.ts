@@ -15,10 +15,8 @@
 export const FREE_TRIPS_LIMIT = 3
 
 /**
- * Free trip generations for an anonymous user (cookie-tracked) before the
- * sign-up wall. After this limit the user is redirected to /signup.
+ * Anonymous trip generation has no lifetime limit any more: only the invisible daily abuse cap (lib/generation-cap.ts).
  */
-export const ANON_TRIP_LIMIT = 1
 
 /**
  * Free guide detail-page views for an anonymous user before the soft login
