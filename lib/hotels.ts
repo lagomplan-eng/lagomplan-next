@@ -77,6 +77,7 @@ export function getAllHotelsFromGuides(locale: Locale): HotelListing[] {
         source:      'guide',
         destinationKey: canonical,
         destination: meta.shortName[locale],
+        region:      meta.region,
         cityLabel,
         cover_img:   rich?.cover_img ?? flat.hero.image,
         guideUrl:    rich ? getGuideUrl(locale, rich) : '#',

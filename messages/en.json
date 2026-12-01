@@ -327,6 +327,14 @@
     "tripTooLarge": "Trips longer than {threshold} days or with multiple cities need an account — that's how we generate them in pieces instead of cutting them off."
   },
   "catalog": {
+    "sheet": {
+      "filters": "Filters",
+      "showResults": "Show {count} results",
+      "showResultsNone": "Show results",
+      "clear": "Clear",
+      "close": "Close",
+      "remove": "Remove filter: {name}"
+    },
     "plan": {
       "add": "+ My plan",
       "added": "✓ In my plan",
@@ -422,6 +430,7 @@
         "amigos": "Friends"
       },
       "book": "See availability",
+      "bookLabel": "See availability of {name} on GetYourGuide",
       "seeGuide": "View guide →",
       "provider": "On GetYourGuide",
       "filterByDestination": "See experiences in {name}"
@@ -482,7 +491,8 @@
     },
     "trust": "Nobody pays to be listed. If you book, the booking site pays us a commission; it costs you nothing extra.",
     "card": {
-      "book": "See availability",
+      "book": "View hotel",
+      "bookLabel": "View hotel {name} on {provider}",
       "seeGuide": "View guide →",
       "provider": "On {provider}",
       "filterByDestination": "See hotels in {name}"
