@@ -60,7 +60,7 @@ const CALLS: Record<string, string[]> = {
     'trackFilterChange(lang, filters, clean, filterExperiences(experiences, clean).length)',
   ],
   'components/hotels/HotelsClient.tsx': [
-    'trackHotelBook(h, pos, lang)', 'trackHotelFilter(lang, filters, next, filterHotels(hotels, next).length)',
+    'trackHotelBook(list[i], i + 1, l)', 'trackHotelFilter(lang, filters, next, filterHotels(hotels, next).length)',
     'trackPlanBook(x, pos, lang)', "trackPlanChange(now ? 'add' : 'remove', entry, next.length, lang)",
     "trackPlanHandoff(slug, count, mixed, 'panel', lang)",
   ],
