@@ -115,10 +115,10 @@ export default async function Page({ params }: Props) {
           }
         />
 
-        {/* 2-metric strip */}
+        {/* 2-metric strip: the kit count comes from the data, so it always matches the filter's count. */}
         <dl className="m-0 mt-10 flex gap-14">
           {([
-            ['09', isES ? 'kits curados'        : 'curated kits'],
+            [String(kits.length).padStart(2, '0'), isES ? 'kits curados' : 'curated kits'],
             ['0',  isES ? 'patrocinios pagados' : 'paid sponsorships'],
           ] as const).map(([n, l]) => (
             <div key={l}>

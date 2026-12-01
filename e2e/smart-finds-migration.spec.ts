@@ -40,6 +40,15 @@ test.describe('/smart-finds/familias', () => {
     expect(await page.locator('[data-pain-strip]').evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)')
   })
 
+  test('the "kits curados" metric equals the filter count', async ({ page }) => {
+    await setup(page, '/es/smart-finds/familias')
+    await needsCatalog(page, 'main section[id]')
+    const metric = Number((await page.locator('dl dd').first().innerText()).trim())
+    const total = await page.locator('main section[id]').count()
+    expect(metric).toBe(total)
+    await expect(page.locator('p[aria-live="polite"]')).toHaveText(`${total} kits`)
+  })
+
   test('persona chips filter the kits', async ({ page }) => {
     await setup(page, '/es/smart-finds/familias')
     await needsCatalog(page, 'main section[id]')
