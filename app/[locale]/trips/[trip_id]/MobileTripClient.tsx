@@ -1521,7 +1521,9 @@ function ActivityRow(p: {
           </div>
         )}
       </div>
-      <div className={`text-[10px] text-[#BDBDBD] mt-[2px] shrink-0 transition-transform ${open ? 'rotate-90' : ''}`}>›</div>
+      {/* self-start: without it the flex row stretches the chevron to the height of the expanded edit form, and rotating
+          that tall box 90deg makes it as wide as the form is tall (it pushed the page 190px past the right edge). */}
+      <div className={`text-[10px] text-[#BDBDBD] mt-[2px] shrink-0 self-start transition-transform ${open ? 'rotate-90' : ''}`}>›</div>
     </div>
   )
 }

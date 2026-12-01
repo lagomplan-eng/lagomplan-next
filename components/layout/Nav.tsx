@@ -27,7 +27,6 @@ import { Link, usePathname } from '../../lib/navigation'
 import type { Locale }               from '../../i18n'
 import { getSupabaseBrowser }        from '../../lib/supabase/client'
 import { useUser }                   from '../auth/SupabaseProvider'
-import { CreditsBadge }              from './CreditsBadge'
 
 // ── LangToggle — defined at module level so its reference is stable ──────────
 // Inline component definitions (inside a render function) create a new type on
@@ -229,7 +228,6 @@ export default function Nav() {
         {/* ── Desktop right ─────────────────────────────── */}
         <div className="hide-mobile flex items-center gap-3 flex-shrink-0">
           <LangToggle locale={locale} onSwitch={switchLocale} />
-          {!isResultPage && <CreditsBadge />}
           {user ? (
             <div className="relative">
               <button
@@ -310,7 +308,6 @@ export default function Nav() {
           {user ? (
             <div className="mt-5 flex flex-col gap-1">
               <p className="text-[11px] text-[#6B8F86] px-1 truncate">{user.email}</p>
-              {!isResultPage && <div className="px-1 py-2"><CreditsBadge /></div>}
               <Link
                 href="/my-trips"
                 className="font-sans text-[14px] font-medium text-[#0F3A33] py-2.5 border-b border-[rgba(107,143,134,.2)]"

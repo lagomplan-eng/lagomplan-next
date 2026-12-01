@@ -26,7 +26,6 @@ import {
 import Nav    from '../../components/layout/Nav'
 import Footer from '../../components/layout/Footer'
 import { SupabaseProvider } from '../../components/auth/SupabaseProvider'
-import { PlanProvider } from '../../components/plan/PlanProvider'
 import NewsletterPopup from '../../components/newsletter/NewsletterPopup'
 import { MetaPixelTracker } from '../../components/analytics/MetaPixelTracker'
 import { GoogleAnalyticsTracker } from '../../components/analytics/GoogleAnalyticsTracker'
@@ -210,7 +209,6 @@ export default async function RootLayout({
 
         <NextIntlClientProvider messages={messages}>
           <SupabaseProvider>
-            <PlanProvider>
               {/* Survives Chrome auto-translate / extension DOM mutation —
                   must mount first so the removeChild/insertBefore patch is
                   applied before any content renders. */}
@@ -231,7 +229,6 @@ export default async function RootLayout({
               <AuthEventsBridge />
               <GoogleAnalyticsTracker />
               <MetaPixelTracker />
-            </PlanProvider>
           </SupabaseProvider>
         </NextIntlClientProvider>
       </body>
