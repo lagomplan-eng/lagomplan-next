@@ -40,6 +40,20 @@ test.describe('mobile-view · activities & booking drawer', () => {
     await expect(page.getByRole('button', { name: /Reservar mesa →/ })).toHaveCount(0)
   })
 
+  test('E-14b: expanding an activity does not make the page wider than the screen', async ({ page }) => {
+    const id = await seed(TRIP_ACTIVITIES)
+    await gotoTrip(page, id)
+    const widths = () => page.evaluate(() => ({ doc: document.documentElement.scrollWidth, view: document.documentElement.clientWidth }))
+    const before = await widths()
+    await page.getByText('Tour a Teotihuacán', { exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toBeVisible()
+    // The chevron used to be stretched to the form's height and rotated, pushing the page ~190px past the edge, which
+    // made the mobile browser zoom out and the booking drawer land partly off screen (E-18 flake).
+    const after = await widths()
+    expect(after.doc).toBe(after.view)
+    expect(after.doc).toBe(before.doc)
+  })
+
   test('E-15: reserve verb matches the activity type', async ({ page }) => {
     const id = await seed(TRIP_ACTIVITIES)
     await gotoTrip(page, id)
