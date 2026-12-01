@@ -5,11 +5,7 @@ import { useLocale } from 'next-intl'
 import { Link, useRouter } from '../../../lib/navigation'
 import { useUser } from '../../../components/auth/SupabaseProvider'
 import { getSupabaseBrowser } from '../../../lib/supabase/client'
-import { usePlan, type PlanState } from '../../../components/plan/PlanProvider'
-import { PaymentPendingOverlay } from '../../../components/plan/PaymentPendingOverlay'
-import { TripLimitReachedModal } from '../../../components/plan/TripLimitReachedModal'
 import { SaveTripModal } from '../../../components/plan/SaveTripModal'
-import { buildPostGenerateToast } from '../../../lib/plan/copy'
 import { TripShareModal } from '../../../components/trips/TripShareModal'
 // Check (task) derivation is shared with the mobile companion view so both
 // derive the identical task list from the same itinerary — see lib/planner/checks.ts.
@@ -1049,7 +1045,6 @@ export default function TripResult({ params }: Props) {
     groupCount: groupCountParam = '',
     currency: currencyParam = '',
     trip_id:  savedTripId = '',
-    checkout: checkoutStatus = '',   // 'success' | 'cancelled' | ''
     segments: segmentsParam = '',    // pipe-delimited multi-city chain (deserializeSegments)
     walkingTolerance: walkingToleranceParam = '',  // 'low' | 'medium' | 'high' from HeroForm
   } = params
@@ -1275,7 +1270,6 @@ export default function TripResult({ params }: Props) {
     return isNaN(n) || n < 2 ? 2 : Math.min(n, 50)
   })
 
-  // ── Paywall state (paywallOpen now in PlanProvider) ──────────────────────────
   const [shareOpen,   setShareOpen]     = useState(false)
   const [generateKey, setGenerateKey]   = useState(0)  // increment to manually retrigger generate
 
@@ -1296,25 +1290,6 @@ export default function TripResult({ params }: Props) {
   // edits that were made before tripId was available (fixing the main race condition).
   const lastSavedContentRef = useRef<string | null>(null)
 
-  // ── Plan credits + paywall (both owned by global PlanProvider) ────────────────
-  const { planCredits, refreshPlanCredits, paywallOpen, openPaywall, closePaywall } = usePlan()
-
-  // ── Post-generation "limit reached" transition modal ────────────────────────
-  // Shown exactly once per session, right after a free-tier user generates
-  // their final free trip. Doesn't block the result — the trip renders behind.
-  const [limitReachedOpen, setLimitReachedOpen] = useState(false)
-  const limitReachedShownRef = useRef(false)
-  function maybeShowLimitReached(fresh: PlanState | null) {
-    if (!fresh || limitReachedShownRef.current) return
-    if (fresh.tier === 'free' && fresh.trips_remaining === 0) {
-      limitReachedShownRef.current = true
-      setLimitReachedOpen(true)
-    }
-  }
-  // Ref so the generate effect always reads the current value without re-running on every credit update
-  const planCreditsRef = useRef<PlanState | null | 'loading'>(planCredits)
-  useEffect(() => { planCreditsRef.current = planCredits }, [planCredits])
-
   // Ref mirror of rawTripData so the generate effect can bail out when a trip
   // is already displayed without having to depend on rawTripData (which would
   // cause the effect to re-run on every regeneration).
@@ -1330,14 +1305,13 @@ export default function TripResult({ params }: Props) {
   const lastGeneratedInputsRef = useRef<string | null>(null)
 
   // ── Access resolution gate ────────────────────────────────────────────────────
-  // True once we know whether the user can generate (auth resolved + credits loaded).
-  // Prevents the itinerary from rendering before the access check completes.
+  // True once auth has resolved (planning is free: there is no credit check any more).
+  // Prevents the itinerary from rendering before we know who the user is.
   const [isAccessResolved, setIsAccessResolved] = useState(false)
   useEffect(() => {
-    if (authedUser === undefined) return                         // auth still initialising
-    if (authedUser === null)      { setIsAccessResolved(true); return } // anonymous — no credit check needed
-    if (planCredits !== 'loading') setIsAccessResolved(true)    // authenticated — credits loaded
-  }, [authedUser, planCredits])
+    if (authedUser === undefined) return   // auth still initialising
+    setIsAccessResolved(true)
+  }, [authedUser])
 
   // ── DB load effect — fires when trip_id param is present ─────────────────────
   useEffect(() => {
@@ -1484,82 +1458,9 @@ export default function TripResult({ params }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [savedTripId])
 
-  // Plan credits load + refresh is now owned by <PlanProvider>. Post-checkout
-  // confirmation is handled by <PaymentPendingOverlay /> rendered below.
-
-  // Credits-based auto-close is owned by PlanProvider. Here we only handle the
-  // TripResult-specific case: close paywall the moment a trip becomes visible.
-  // User-intent reopens (regenerate / replaceTrip) don't change rawTripData, so
-  // this effect leaves them alone.
   useEffect(() => {
     rawTripDataRef.current = rawTripData
-    if (rawTripData) closePaywall()
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rawTripData])
-
-  // ── Post-checkout confirmation state ─────────────────────────────────────────
-  // The overlay polls /api/me/plan until the webhook-written last_session_id
-  // matches our session. Only once confirmed do we show the success toast
-  // (with the real credit count) and let generation proceed.
-  const pendingSessionId = params.session_id ?? ''
-  const [checkoutConfirmed, setCheckoutConfirmed] = useState(checkoutStatus !== 'success')
-
-  async function handleCheckoutCredited() {
-    const fresh = await refreshPlanCredits()
-    const msg = fresh?.is_subscriber
-      ? (locale === 'es'
-          ? '🎉 ¡Pago confirmado! Tienes viajes ilimitados este mes'
-          : '🎉 Payment confirmed! Unlimited trips this month')
-      : (locale === 'es'
-          ? `🎉 ¡Pago confirmado! Ahora tienes ${fresh?.trips_remaining ?? 0} viajes disponibles`
-          : `🎉 Payment confirmed! You now have ${fresh?.trips_remaining ?? 0} trips available`)
-    showToast(msg)
-
-    // ── Analytics: revenue conversion ──────────────────────────────
-    // Fires AFTER the Stripe webhook has been confirmed via the
-    // PaymentPendingOverlay → onCredited path (i.e., the purchase is
-    // real, not a redirect-only success_url hit). Sends transaction_id
-    // so deduplication works in Meta / GA dashboards even if the user
-    // refreshes the page. Value is intentionally omitted — we don't
-    // have the price here, and GA's Ecommerce report will be
-    // populated later by the server-side webhook (Conversions API
-    // upgrade). For now this gets us a Purchase event in browser
-    // attribution so paid campaigns can optimize toward ROI.
-    events.purchase({
-      transaction_id: pendingSessionId,
-      content_name:   fresh?.is_subscriber ? 'subscription' : 'trip-pack',
-      trip_id:        tripId ?? undefined,
-    })
-
-    // ── Post-purchase gate cleanup ─────────────────────────────────
-    // When the user came back from Stripe with credits=0 (pre-purchase),
-    // the generate effect's paywall guard fired openPaywall() early,
-    // setting paywallOpen=true. After this credit refresh, the paywall
-    // has no reason to be open — but the (paywallOpen && !rawTripData)
-    // gate further down would otherwise render an empty page until the
-    // AI gen completes and triggers closePaywall via setRawTripData.
-    // That blank-page interval is what the user sees as "no thinking
-    // messages, just empty content then the trip pops in."
-    //
-    // Closing the paywall here AND pre-setting loadingKind='generating'
-    // means the next render falls straight into the loading branch with
-    // the GenerationSurface, no blank-page intermediate state.
-    closePaywall()
-    setLoading(true)
-    setLoadingKind('generating')
-
-    setCheckoutConfirmed(true)
-    setGenerateKey(k => k + 1)
-  }
-
-  // Fallback for checkout=success without session_id (shouldn't happen, but if
-  // the success_url was hit manually): refresh credits once and move on.
-  useEffect(() => {
-    if (checkoutStatus === 'success' && !pendingSessionId && !checkoutConfirmed) {
-      refreshPlanCredits().finally(() => setCheckoutConfirmed(true))
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
 
   // ── Generate effect ──────────────────────────────────────────────────────────
   // Cache key: serialized inputs. On match, restore from sessionStorage and skip AI.
@@ -1622,18 +1523,6 @@ export default function TripResult({ params }: Props) {
       // ── Auth / generation-count guard ─────────────────────────────────
       // authedUser is undefined while the session is still loading; wait for it.
       if (authedUser === undefined) return
-
-      // ── Paywall guard (logged-in users) ───────────────────────────────
-      // isAccessResolved gates this block: the effect re-runs once credits are loaded.
-      // planCreditsRef always holds the current value without adding it to deps.
-      if (authedUser !== null) {
-        if (!isAccessResolved) return  // credits not yet loaded — wait for re-run
-        const plan = planCreditsRef.current as PlanState | null
-        if (plan && !plan.is_subscriber && plan.trips_remaining <= 0) {
-          openPaywall()
-          return  // render is gated by the paywall early return below — no setLoading needed
-        }
-      }
 
       setLoading(true)
       setError(null)
@@ -1757,7 +1646,6 @@ export default function TripResult({ params }: Props) {
             genStatus = 200
           } catch (e: any) {
             if (e?.code === 'redirect_to_login') return
-            if (e?.code === 'paywall') { openPaywall(); return }
             throw e
           }
         } else {
@@ -1778,7 +1666,6 @@ export default function TripResult({ params }: Props) {
               redirectToLoginWithReason(typeof genData?.code === 'string' ? genData.code : 'anon_limit_reached')
               return
             }
-            if (genRes.status === 402) { openPaywall(); return }
             const base   = typeof genData?.error === 'string' ? genData.error : 'Generation failed'
             const detail = genData?.detail ? `\n\n${JSON.stringify(genData.detail, null, 2)}` : ''
             throw new Error(base + detail)
@@ -1915,15 +1802,7 @@ export default function TripResult({ params }: Props) {
           }
         }
 
-        // Credits are decremented server-side in /api/generate-trip.
-        // Refresh plan state so the next guard check reflects the new balance.
-        // Also fire the transition modal if this was the user's last free trip.
-        if (authedUser !== null) {
-          refreshPlanCredits().then(fresh => {
-          if (fresh) showToast(buildPostGenerateToast(fresh, locale === 'es' ? 'es' : 'en'))
-          maybeShowLimitReached(fresh)
-        }).catch(() => {})
-        }
+        if (authedUser !== null) showToast(locale === 'es' ? '✨ Viaje creado' : '✨ Trip created')
 
         // Anonymous user: surface the save prompt now that the trip is on
         // screen. Their tripData is already in sessionStorage.tripCache;
@@ -1944,7 +1823,7 @@ export default function TripResult({ params }: Props) {
         setErrorStatus(genStatus)
         setErrorDurationMs(duration)
         // Surface to analytics so the dashboard can track real failure
-        // rate (timeouts, Claude 5xx, validation gate fails, paywall).
+        // rate (timeouts, Claude 5xx, validation gate fails).
         // genStatus carries the HTTP status when the failure was a
         // structured response; otherwise it's null and the message is
         // the only signal we have.
@@ -2184,7 +2063,6 @@ export default function TripResult({ params }: Props) {
   //
   // Throws:
   //   - Error with code 'redirect_to_login' (helper has already pushed /login)
-  //   - Error with code 'paywall' (caller should call openPaywall)
   //   - DOMException 'AbortError' on signal abort
   //   - Plain Error on hard timeout / job failed / missing data
   async function runAsyncGeneration(
@@ -2234,9 +2112,6 @@ export default function TripResult({ params }: Props) {
       if (createRes.status === 401) {
         redirectToLoginWithReason(typeof createData?.code === 'string' ? createData.code : 'not_authenticated')
         throw Object.assign(new Error('redirect-to-login'), { code: 'redirect_to_login' })
-      }
-      if (createRes.status === 402) {
-        throw Object.assign(new Error('paywall'), { code: 'paywall' })
       }
       const base = typeof createData?.message === 'string' ? createData.message : 'Generation failed'
       throw new Error(base)
@@ -2368,17 +2243,6 @@ export default function TripResult({ params }: Props) {
       showToast(locale === 'es' ? 'Este es un plan de ejemplo de solo lectura' : 'This is a read-only example plan')
       return
     }
-    // ── Paywall guard (DB-backed) ────────────────────────────────────────
-    if (authedUser !== null) {
-      const plan = planCredits as PlanState | null
-      if (plan && !plan.is_subscriber && plan.trips_remaining <= 0) {
-        setPrefOpen(false)
-        setRegenConfirmOpen(false)
-        openPaywall()
-        return
-      }
-    }
-
     // ── Analytics: regen quality signal ──────────────────────────
     // `reason` distinguishes drawer-driven regen (user changed prefs)
     // from manual retry. High drawer-edit regen rate → AI defaults
@@ -2466,12 +2330,6 @@ export default function TripResult({ params }: Props) {
           setBudgetCurrencySuspect(budgetCurrencySuspectValue)
         } catch (e: any) {
           if (e?.code === 'redirect_to_login') return
-          if (e?.code === 'paywall') {
-            refreshPlanCredits().catch(() => {})
-            setPrefOpen(false)
-            openPaywall()
-            return
-          }
           throw e
         }
       } else {
@@ -2483,12 +2341,6 @@ export default function TripResult({ params }: Props) {
         if (!genRes.ok) {
           if (genRes.status === 401) {
             redirectToLoginWithReason(typeof genData?.code === 'string' ? genData.code : 'anon_limit_reached')
-            return
-          }
-          if (genRes.status === 402) {
-            refreshPlanCredits().catch(() => {})
-            setPrefOpen(false)
-            openPaywall()
             return
           }
           throw new Error(typeof genData?.error === 'string' ? genData.error : 'Generation failed')
@@ -2616,14 +2468,7 @@ export default function TripResult({ params }: Props) {
         setTripId(null)
       }
 
-      // Credits are decremented server-side in /api/generate-trip.
-      // Refresh DB state so the next guard check reflects the real balance.
-      if (authedUser !== null) {
-        refreshPlanCredits().then(fresh => {
-          if (fresh) showToast(buildPostGenerateToast(fresh, locale === 'es' ? 'es' : 'en'))
-          maybeShowLimitReached(fresh)
-        }).catch(() => {})
-      }
+      if (authedUser !== null) showToast(locale === 'es' ? '✨ Viaje creado' : '✨ Trip created')
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unknown error'
       setError(msg)
@@ -2817,14 +2662,6 @@ export default function TripResult({ params }: Props) {
   async function replaceTrip() {
     console.log('CONFIRM REGENERATE CLICKED')
     setRegenConfirmOpen(false)
-    // ── Paywall guard (DB-backed) ────────────────────────────────────────────
-    if (authedUser !== null) {
-      const plan = planCredits as PlanState | null
-      if (plan && !plan.is_subscriber && plan.trips_remaining <= 0) {
-        openPaywall()
-        return
-      }
-    }
     // Clear ALL cache keys before generating so the generate effect cannot restore old data
     sessionStorage.removeItem('tripCache')
     sessionStorage.removeItem('tripCache_key')
@@ -2907,11 +2744,6 @@ export default function TripResult({ params }: Props) {
           setBudgetCurrencySuspect(budgetCurrencySuspectValue)
         } catch (e: any) {
           if (e?.code === 'redirect_to_login') return
-          if (e?.code === 'paywall') {
-            refreshPlanCredits().catch(() => {})
-            openPaywall()
-            return
-          }
           throw e
         }
       } else {
@@ -2923,11 +2755,6 @@ export default function TripResult({ params }: Props) {
         if (!genRes.ok) {
           if (genRes.status === 401) {
             redirectToLoginWithReason(typeof genData?.code === 'string' ? genData.code : 'anon_limit_reached')
-            return
-          }
-          if (genRes.status === 402) {
-            refreshPlanCredits().catch(() => {})
-            openPaywall()
             return
           }
           throw new Error(typeof genData?.error === 'string' ? genData.error : 'Generation failed')
@@ -3050,13 +2877,7 @@ export default function TripResult({ params }: Props) {
           doneChecks: [],
         })
       }
-      // Credits decremented server-side — refresh so the next guard reflects real balance
-      if (authedUser !== null) {
-        refreshPlanCredits().then(fresh => {
-          if (fresh) showToast(buildPostGenerateToast(fresh, locale === 'es' ? 'es' : 'en'))
-          maybeShowLimitReached(fresh)
-        }).catch(() => {})
-      }
+      if (authedUser !== null) showToast(locale === 'es' ? '✨ Viaje creado' : '✨ Trip created')
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unknown error'
       setError(msg)
@@ -3472,22 +3293,6 @@ export default function TripResult({ params }: Props) {
   })
 
   // ── Early returns ────────────────────────────────────────────────────────────
-
-  // Payment pending — blocks everything else (paywall, loading, itinerary) until
-  // the webhook confirms the purchase via last_session_id match.
-  if (checkoutStatus === 'success' && !checkoutConfirmed && pendingSessionId) {
-    return (
-      <main className="pt-[100px] min-h-screen bg-[#FAF8F5]">
-        <PaymentPendingOverlay sessionId={pendingSessionId} onCredited={handleCheckoutCredited} />
-      </main>
-    )
-  }
-
-  // Paywall gate — hides the empty itinerary frame while the paywall is up.
-  // PaywallModal itself is rendered globally by PlanProvider.
-  if (paywallOpen && !rawTripData) {
-    return <main className="pt-[100px] min-h-screen bg-[#FAF8F5]" />
-  }
 
   // Loading gate — three branches: access check, AI generation, fast hydration.
   if (!isAccessResolved || loading) {
@@ -5423,17 +5228,6 @@ export default function TripResult({ params }: Props) {
 
       {/* Modal animation */}
       <style>{`@keyframes mIn { from { opacity:0; transform:translateY(8px) scale(.98) } to { opacity:1; transform:none } }`}</style>
-
-      {/* PaywallModal is rendered globally by <PlanProvider> so the nav credits
-          badge (and any other page) can open it too. No local render here. */}
-
-      {/* Transition modal — fires once per session when a free-tier user
-          completes their final free trip. Doesn't block the result. */}
-      <TripLimitReachedModal
-        open={limitReachedOpen}
-        onClose={() => setLimitReachedOpen(false)}
-        onUpgrade={() => { setLimitReachedOpen(false); openPaywall() }}
-      />
 
       {/* ── SHARE TRIP ───────────────────────────────────────────────────── */}
       {tripId && (
