@@ -45,6 +45,7 @@ export default function ProductCard({ product }: Props) {
             provider: providerFromUrl(product.link),
             surface: 'smart-finds-card',
             category: 'product',
+            href: product.link,
             meta: { product_id: product.id, brand: product.brand },
           })}
         >Ver en {store}</TextLink>

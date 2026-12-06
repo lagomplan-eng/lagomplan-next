@@ -30,6 +30,8 @@
 import { metaTrack, metaTrackCustom } from './meta'
 import { gaTrack } from './ga'
 import { getPartnerAttributionParams } from './partner-attribution'
+import { attributionParams } from './session-attribution'
+import { trackBookingClick } from './booking'
 
 // ── Standard / recommended events ──────────────────────────────────────────────
 
@@ -91,7 +93,7 @@ export const events = {
    */
   completeRegistration(params?: { method?: string }) {
     metaTrack('CompleteRegistration', params)
-    gaTrack('sign_up', params)
+    gaTrack('sign_up', { ...params, ...attributionParams() })
   },
 
   /**
@@ -109,6 +111,33 @@ export const events = {
   login(params?: { method?: string }) {
     metaTrackCustom('Login', params)
     gaTrack('login', params)
+  },
+
+  /**
+   * A trip/plan was successfully generated (growth dashboard). Fires once per generation, next to
+   * itineraryGenerated, with whether the traveler was logged in and the guide ref when the session came from one.
+   * GA: `plan_created`.
+   */
+  planCreated(params: { logged_in: boolean; trip_id?: string }) {
+    const attr = attributionParams()
+    // No guide ref this session? Fall back to the partner a co-branded guide stamped (lagom_ref = "host:<slug>").
+    let ref = attr.ref
+    if (!ref && typeof window !== 'undefined') {
+      try { ref = window.localStorage.getItem('lagom_ref')?.replace(/^host:/, '') || undefined } catch { /* private mode */ }
+    }
+    gaTrack('plan_created', {
+      logged_in: params.logged_in,
+      ...(params.trip_id ? { trip_id: params.trip_id } : {}),
+      ...attr,
+      ...(ref ? { ref } : {}),
+    })
+  },
+
+  /**
+   * A guide page loaded with a valid ?ref=<code> (one per page load). GA: `guide_open`.
+   */
+  guideOpen(params: { ref: string; guide?: string }) {
+    gaTrack('guide_open', { ...attributionParams(), ref: params.ref, ...(params.guide ? { guide: params.guide } : {}) })
   },
 
   /**
@@ -391,6 +420,8 @@ export const events = {
     trip_id?:    string
     /** Free-form metadata (product_id, kit_id, item_id, etc.). */
     meta?:       Record<string, string | number | boolean | undefined>
+    /** Outbound URL, used only for booking_click's destination_domain (falls back to the provider slug). */
+    href?:       string
   }) {
     metaTrackCustom('AffiliateClicked', {
       provider: params.provider,
@@ -406,6 +437,8 @@ export const events = {
       ...params.meta,
       ...getPartnerAttributionParams(),
     })
+    // Alongside affiliate_clicked: the one event the growth dashboard counts as a booking click.
+    trackBookingClick({ href: params.href, category: params.category, provider: params.provider, surface: params.surface })
   },
 
   /**
@@ -499,6 +532,8 @@ export const events = {
     source:          'ai' | 'fallback'
     provider:        string
     city:            string
+    /** Outbound URL, used only for booking_click's destination_domain. */
+    href?:           string
   }) {
     metaTrackCustom('PlannerHotelClicked', { provider: params.provider, city: params.city })
     gaTrack('planner_hotel_clicked', {
@@ -525,6 +560,7 @@ export const events = {
       source:      params.source,
       ...getPartnerAttributionParams(),
     })
+    trackBookingClick({ href: params.href, category: 'hotel', provider: params.provider, surface: 'planner-hotels' })
   },
 
   /**

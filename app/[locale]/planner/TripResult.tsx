@@ -1809,6 +1809,7 @@ export default function TripResult({ params }: Props) {
           locale:    locale === 'en' ? 'en' : 'es',
           traveler:  prefTraveler || undefined,
         })
+        events.planCreated({ logged_in: !!session?.user, trip_id: asyncTripId ?? undefined })
 
         setRawTripData(tripDataRaw)
         lastGeneratedInputsRef.current = currentFp
@@ -5378,6 +5379,7 @@ export default function TripResult({ params }: Props) {
                         destination,
                         trip_id:     tripId ?? undefined,
                         meta:        { item_name: bookingModal.itemName },
+                        href:        opt.url,
                       })
                       setBookingModal(null)
                     }}

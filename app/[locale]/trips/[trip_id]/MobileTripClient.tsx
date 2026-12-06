@@ -797,7 +797,7 @@ export default function MobileTripClient(props: Props) {
     const city = props.destination || accommodations[0]?.city || ''
     events.affiliateClicked({
       provider: opt.provider, surface: 'mobile-view', category: itemType,
-      destination: city, trip_id: tripId, meta: { item_name: itemName },
+      destination: city, trip_id: tripId, meta: { item_name: itemName }, href: opt.url,
     })
     setBookingDrawer(null)
     window.open(opt.url, '_blank', 'noopener,noreferrer')

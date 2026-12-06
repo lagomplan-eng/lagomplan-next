@@ -57,6 +57,7 @@ export default function HeroCard({ product }: Props) {
               provider: providerFromUrl(product.link),
               surface: 'smart-finds-hero',
               category: 'product',
+              href: product.link,
               meta: { product_id: product.id, brand: product.brand },
             })}
           >Ver en {store}</TextLink>

@@ -27,6 +27,7 @@
 import { useEffect, useRef } from 'react'
 import { getSupabaseBrowser } from '../../lib/supabase/client'
 import { events } from '../../lib/analytics'
+import { trackSignUpIfNew } from '../../lib/analytics/signup'
 
 const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID
 const META_PIXEL_ID     = process.env.NEXT_PUBLIC_META_PIXEL_ID
@@ -130,6 +131,10 @@ export default function AuthEventsBridge() {
         cohortPropsFetched.current = true
         setUserCohortProperties(userId, session?.user?.created_at)
       }
+
+      // ── sign_up for accounts created through OAuth / magic link / auto-confirm ──
+      // (the email form fires its own at submit; both are de-duplicated per user).
+      if (session?.user && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) trackSignUpIfNew(session.user)
 
       // ── Login event (only on actual SIGNED_IN transitions) ────────────────
       if (event === 'INITIAL_SESSION') {
