@@ -43,12 +43,12 @@ buildShareLink({ channel: 'hotel', path: '/guia/cdmx/condesa', ref: 'hotel-x' })
 ## What you must do by hand in GA4
 
 1. **Key events** (Admin → Data display → Events): mark `sign_up`, `plan_created` and `booking_click` as key events. They only appear in the list after the event has been received once, so trigger each one first (see below).
-2. **Internal-traffic filter** (Admin → Data collection and modification → Data filters → Create filter → Internal traffic):
-   - Filter name: `Internal traffic (traffic_type)`; the built-in rule uses the parameter `traffic_type` with the value `internal`. If your property still has the older "define internal traffic" rule list, leave it; this filter reads the event parameter.
-   - Parameter value: `internal`.
-   - Start it as **Testing**, check in Explore / DebugView that internal hits are tagged `Internal Traffic`, then switch it to **Active**.
+2. **Internal-traffic filter** (Admin → Data collection and modification → Data filters). GA4 ships an "Internal Traffic" filter that matches the event parameter `traffic_type`:
+   - Open it (or create it with *Create filter → Internal traffic* if it is missing).
+   - Set *Internal traffic parameter value* to `internal` (the value the site sends: `traffic_type=internal`).
+   - Leave it in **Testing**, check in DebugView / Explore that your flagged hits show *Internal Traffic* = true, then set it to **Active**.
+   - You do NOT need an IP-based "Define internal traffic" rule: the site sets the parameter itself.
 3. **Custom dimensions** (Admin → Data display → Custom definitions → Create custom dimension, scope **Event**), so the params can be used in reports: `category`, `destination_domain`, `logged_in`, `ref`, `utm_source`, `utm_medium`, `utm_campaign`, `surface`, `guide`. (GA only starts collecting a custom dimension after it is created.)
-4. Optional: in the Data stream's *Configure tag settings → Define internal traffic* nothing is needed; the site does it with the parameter.
 
 ## Testing in DebugView
 
