@@ -31,6 +31,7 @@ import { useEffect, useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Suspense }        from 'react'
 import { getConsent, onConsentChange } from '../../lib/consent'
+import { gaPageView } from '../../lib/analytics/ga'
 
 const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID
 const META_PIXEL_ID     = process.env.NEXT_PUBLIC_META_PIXEL_ID
@@ -68,12 +69,7 @@ function ConsentSyncInner() {
     if (GA_MEASUREMENT_ID && pathname) {
       const qs   = searchParams?.toString()
       const path = qs ? `${pathname}?${qs}` : pathname
-      window.gtag('event', 'page_view', {
-        page_path:     path,
-        page_location: window.location.href,
-        page_title:    document.title,
-        send_to:       GA_MEASUREMENT_ID,
-      })
+      gaPageView(path)
     }
   }, [granted, pathname, searchParams])
 

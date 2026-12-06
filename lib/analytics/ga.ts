@@ -18,6 +18,9 @@
  */
 
 import { analyticsDebug } from './debug'
+import { isBotClient, trafficParams } from './traffic'
+import { pageViewCampaignParams } from './session-attribution'
+import { trackBookingClick } from './booking'
 
 declare global {
   interface Window {
@@ -43,11 +46,15 @@ export function gaTrack(
   params?: object,
 ): void {
   if (typeof window === 'undefined') return
+  // Crawlers and link-preview fetchers that run JS never send hits.
+  if (isBotClient()) return
   const gtagLoaded = typeof window.gtag === 'function'
-  analyticsDebug(`GA ${event}`, params ?? {}, { gtagLoaded })
+  // Browsers flagged with ?internal=1 add traffic_type=internal (the GA4 internal-traffic filter matches it).
+  const all = { ...(params ?? {}), ...trafficParams() }
+  analyticsDebug(`GA ${event}`, all, { gtagLoaded })
   if (!gtagLoaded) return
-  if (params && Object.keys(params).length > 0) {
-    window.gtag!('event', event, params)
+  if (Object.keys(all).length > 0) {
+    window.gtag!('event', event, all)
   } else {
     window.gtag!('event', event)
   }
@@ -56,6 +63,7 @@ export function gaTrack(
 /** Fire a page_view event. Called by the route-change tracker. */
 export function gaPageView(path: string, title?: string): void {
   if (typeof window === 'undefined') return
+  if (isBotClient()) return
   const gtagLoaded = typeof window.gtag === 'function'
   analyticsDebug(`GA page_view`, { path, title }, { gtagLoaded })
   if (!gtagLoaded) return
@@ -65,6 +73,8 @@ export function gaPageView(path: string, title?: string): void {
     page_location: typeof window !== 'undefined' ? window.location.href : path,
     page_title:    title ?? (typeof document !== 'undefined' ? document.title : ''),
     send_to:       MEASUREMENT_ID,
+    ...pageViewCampaignParams(),
+    ...trafficParams(),
   })
 }
 
@@ -132,4 +142,10 @@ export function trackOutboundLink(params: {
     ...(params.provider ? { provider: params.provider } : {}),
     ...(params.destinationSlug ? { destination_slug: params.destinationSlug } : {}),
   })
+
+  // booking_click rides alongside partner_link_click (same click, one more event for the growth dashboard).
+  // massage_map opens a map, not a booking.
+  if (params.linkName !== 'massage_map') {
+    trackBookingClick({ href: params.href, category: params.linkName, surface: params.section })
+  }
 }

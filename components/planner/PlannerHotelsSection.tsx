@@ -401,6 +401,7 @@ function AccommodationCard({
       source:          acc.source,
       provider:        'booking',
       city:            acc.city,
+      href,
     })
     if (uiState === 'dismissed') {
       onUIStateChange('prompted')

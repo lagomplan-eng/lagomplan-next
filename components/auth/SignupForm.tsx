@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link, useRouter } from '../../lib/navigation'
 import { getSupabaseBrowser } from '../../lib/supabase/client'
 import { events } from '../../lib/analytics'
+import { markSignUpTracked } from '../../lib/analytics/signup'
 
 export default function SignupForm() {
   const router = useRouter()
@@ -45,6 +46,8 @@ export default function SignupForm() {
     // rate is a separate downstream measurement. method='email' for
     // distinguishing from any future OAuth flow.
     events.completeRegistration({ method: 'email' })
+    // Remember it, so AuthEventsBridge doesn't count the same account again when its first session starts here.
+    if (data.user?.id) markSignUpTracked(data.user.id)
 
     // Auto-confirm OFF → Supabase sends a confirmation email, no session yet
     if (!data.session) {

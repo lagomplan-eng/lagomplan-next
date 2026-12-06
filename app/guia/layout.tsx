@@ -18,6 +18,7 @@ import { BASE_URL } from '../../lib/seo'
 import ConsentSync from '../../components/analytics/ConsentSync'
 import { GoogleAnalyticsTracker } from '../../components/analytics/GoogleAnalyticsTracker'
 import PartnerAttributionCapture from '../../components/analytics/PartnerAttributionCapture'
+import GuideOpenTracker from '../../components/analytics/GuideOpenTracker'
 import '../globals.css'
 
 const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID
@@ -73,6 +74,7 @@ export default function GuiaLayout({ children }: { children: React.ReactNode }) 
 
         <ConsentSync />
         <PartnerAttributionCapture />
+        <GuideOpenTracker />
         <GoogleAnalyticsTracker />
       </body>
     </html>
