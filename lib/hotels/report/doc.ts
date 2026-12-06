@@ -30,6 +30,12 @@ export function monthLabel(month: string, lang: Lang): string {
   const [y, m] = month.split('-').map(Number)
   return lang === 'es' ? `${MONTHS.es[m - 1]} de ${y}` : `${MONTHS.en[m - 1]} ${y}`
 }
+/** "Noviembre 2026" / "November 2026": the month stepper's name. */
+export function monthShortLabel(month: string, lang: Lang): string {
+  const [y, m] = month.split('-').map(Number)
+  const name = MONTHS[lang][m - 1]
+  return `${name[0].toUpperCase()}${name.slice(1)} ${y}`
+}
 export function dayLabel(date: string, lang: Lang): string {
   const [y, m, d] = date.split('-').map(Number)
   return lang === 'es' ? `${d} de ${MONTHS.es[m - 1]} de ${y}` : `${MONTHS.en[m - 1]} ${d}, ${y}`
