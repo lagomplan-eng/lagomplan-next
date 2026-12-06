@@ -14,6 +14,7 @@ import { resolveHotelCode } from '../../../lib/hotels/aliases'
 import { isCountableScan, isShareOpen } from '../../../lib/hotels/bots'
 import { resolveLang } from '../../../lib/hotels/lang'
 import { zoneGuidePath } from '../../../lib/hotels/links'
+import { VISIT_PARAM, newVisitId } from '../../../lib/hotels/visit'
 import { isHotelZone } from '../../../content/guia/hotel/zones'
 
 export const dynamic = 'force-dynamic'
@@ -33,12 +34,18 @@ async function handle(req: NextRequest, params: Promise<{ code: string }>) {
       const { data: hotel } = await db.from('hotel_partners').select('id, zone, status').eq('code', code).maybeSingle()
       if (hotel && isHotelZone(hotel.zone)) {
         if (hotel.status === 'approved') {
-          target = zoneGuidePath(hotel.zone, { h: code, lang })
+          const params: Record<string, string> = { h: code, lang }
           // A link shared from the guide (?via=share) is not a new scan; everything else about the redirect is the same.
           if (isCountableScan(req) && !isShareOpen(req.nextUrl.searchParams)) {
-            const { error } = await db.from('hotel_guide_events').insert({ hotel_id: hotel.id, event_type: 'scan', lang })
+            // The scan gets the id of the visit it starts; the redirect hands it to the page as ?v=, which the page removes from the
+            // address bar at once. If the visit_id column is not there yet the scan is still stored (without it) and no id is handed over.
+            const visit = newVisitId()
+            let { error } = await db.from('hotel_guide_events').insert({ hotel_id: hotel.id, event_type: 'scan', lang, ...(visit ? { visit_id: visit } : {}) })
+            if (visit && !error) params[VISIT_PARAM] = visit
+            else if (visit && error && (error.code === 'PGRST204' || error.code === '42703')) ({ error } = await db.from('hotel_guide_events').insert({ hotel_id: hotel.id, event_type: 'scan', lang }))
             if (error) console.error('[g] scan insert failed:', error.code)
           }
+          target = zoneGuidePath(hotel.zone, params)
         } else {
           target = zoneGuidePath(hotel.zone, { lang })
         }

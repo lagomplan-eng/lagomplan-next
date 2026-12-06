@@ -719,7 +719,8 @@ describe('a shared link is not a scan', () => {
   test('the /g route skips the scan when the marker is present (and only then)', () => {
     const route = fs.readFileSync(path.join(process.cwd(), 'app/g/[code]/route.ts'), 'utf8')
     expect(route).toMatch(/isCountableScan\(req\) && !isShareOpen\(req\.nextUrl\.searchParams\)/)
-    // the redirect itself is unchanged: same target with ?h and ?lang
-    expect(route).toMatch(/zoneGuidePath\(hotel\.zone, \{ h: code, lang \}\)/)
+    // the redirect: same target with ?h and ?lang (a counted scan also hands over its visit id)
+    expect(route).toMatch(/const params: Record<string, string> = \{ h: code, lang \}/) // + the scan's visit id as ?v= (the page removes it); hotel-visit-id tests
+    expect(route).toMatch(/target = zoneGuidePath\(hotel\.zone, params\)/)
   })
 })

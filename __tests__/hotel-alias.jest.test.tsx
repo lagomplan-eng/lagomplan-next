@@ -35,6 +35,8 @@ const where = (res: Response) => { const l = new URL(res.headers.get('location')
 
 beforeEach(() => { lookups.length = 0; inserts.length = 0 })
 
+const noV = (u: string) => u.replace(/&v=[0-9a-f]{24}$/, '')
+
 describe('hotel alias: /g/casa-cuenca', () => {
   test('the alias list: alias -> random code, one small list', () => {
     expect(HOTEL_ALIASES).toEqual({ 'casa-cuenca': 'tjc9ckzteq' })
@@ -55,23 +57,24 @@ describe('hotel alias: /g/casa-cuenca', () => {
     const viaAlias = await visit('/g/casa-cuenca')
     const viaCode = await visit('/g/tjc9ckzteq')
     expect(viaAlias.status).toBe(307)
-    expect(where(viaAlias)).toBe('/guia/cdmx/condesa?h=tjc9ckzteq&lang=en') // the guide carries the random code, not the alias
-    expect(where(viaAlias)).toBe(where(viaCode))
+    expect(where(viaAlias)).toMatch(/^\/guia\/cdmx\/condesa\?h=tjc9ckzteq&lang=en&v=[0-9a-f]{24}$/) // the guide carries the random code, not the alias (and the visit id of this scan, which the page removes)
+    expect(noV(where(viaAlias))).toBe(noV(where(viaCode)))
     expect(lookups).toEqual(['tjc9ckzteq', 'tjc9ckzteq'])
-    expect(inserts).toEqual([{ hotel_id: 'hid-1', event_type: 'scan', lang: 'en' }, { hotel_id: 'hid-1', event_type: 'scan', lang: 'en' }])
+    expect(inserts).toEqual([{ hotel_id: 'hid-1', event_type: 'scan', lang: 'en', visit_id: expect.stringMatching(/^[0-9a-f]{24}$/) }, { hotel_id: 'hid-1', event_type: 'scan', lang: 'en', visit_id: expect.stringMatching(/^[0-9a-f]{24}$/) }])
     expect(viaAlias.headers.get('cache-control')).toBe('no-store')
   })
 
   test('query parameters work as with the code: ?lang=es picks Spanish, ?via=share records no scan', async () => {
     const es = await visit('/g/casa-cuenca?lang=es')
-    expect(where(es)).toBe('/guia/cdmx/condesa?h=tjc9ckzteq&lang=es')
-    expect(inserts).toEqual([{ hotel_id: 'hid-1', event_type: 'scan', lang: 'es' }])
+    expect(noV(where(es))).toBe('/guia/cdmx/condesa?h=tjc9ckzteq&lang=es')
+    expect(inserts).toEqual([{ hotel_id: 'hid-1', event_type: 'scan', lang: 'es', visit_id: expect.stringMatching(/^[0-9a-f]{24}$/) }])
     inserts.length = 0
     const shared = await visit('/g/casa-cuenca?lang=es&via=share')
     expect(where(shared)).toBe('/guia/cdmx/condesa?h=tjc9ckzteq&lang=es')
     expect(inserts).toEqual([])
     const sharedCode = await visit('/g/tjc9ckzteq?lang=es&via=share')
     expect(where(sharedCode)).toBe(where(shared))
+    expect(where(shared)).not.toContain('v=') // a shared link's redirect carries no visit id
     expect(inserts).toEqual([])
   })
 

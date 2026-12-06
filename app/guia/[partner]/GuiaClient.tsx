@@ -35,6 +35,7 @@ import {
 } from 'lucide-react'
 import { gaTrack, trackOutboundLink } from '../../../lib/analytics/ga'
 import { sendHotelEvent } from '../../../lib/hotels/client'
+import { VISIT_TAKE_SCRIPT, newVisitId, takeVisitFromUrl } from '../../../lib/hotels/visit'
 import { PLAN_48H_SOURCE, PLAN_QUICK_SOURCE, moodSource, placeIdOf, zoneSource, type OpenKind } from '../../../content/guia/hotel/places'
 import { isValidHotelCode } from '../../../lib/hotels/codes'
 import {
@@ -406,6 +407,10 @@ export default function GuiaClient({ partner, city, demo, recordVisits = false, 
   const seenSections = useRef(new Set<string>())
   // Hotel edition: the moods, zone tabs and plans a guest has OPENED in this page view (a tap, never the default).
   const openedRef = useRef(new Set<string>())
+  // Hotel edition: the random id of THIS page view, in memory only (never stored; a reload makes a new one). Adopted from ?v= when the
+  // QR redirect left one (so the scan and the events tie together), else made on first use. See lib/hotels/visit.ts.
+  const visitRef = useRef<string | null>(null)
+  const visitId = () => (visitRef.current ??= newVisitId())
   const [showSticky, setShowSticky] = useState(false)
   const insidersRef = useRef<HTMLElement | null>(null)
 
@@ -424,7 +429,7 @@ export default function GuiaClient({ partner, city, demo, recordVisits = false, 
     const key = `${kind}:${source}`
     if (openedRef.current.has(key)) return
     openedRef.current.add(key)
-    sendHotelEvent({ code: hotelCode, type: 'section_open', section: kind, source, lang: document.documentElement.lang === 'es' ? 'es' : 'en' })
+    sendHotelEvent({ code: hotelCode, type: 'section_open', section: kind, source, lang: document.documentElement.lang === 'es' ? 'es' : 'en', visit: visitId() })
   }
   const hs = (id: string) => (hotel ? ({ 'data-hotel-section': id } as const) : {})
   // Hotel edition: the place id and where-in-the-guide marks of a link that belongs to a place (read by the click handler below).
@@ -448,6 +453,8 @@ export default function GuiaClient({ partner, city, demo, recordVisits = false, 
     if (hotel) {
       const h = params.get('h')
       if (isValidHotelCode(h)) setHotelCode(h)
+      const v = takeVisitFromUrl() // removes ?v= from the address bar straight away
+      if (v) visitRef.current = v
     }
 
     // ?llegada&noches&adultos&ninos personalize the guide. Same post-mount
@@ -520,7 +527,7 @@ export default function GuiaClient({ partner, city, demo, recordVisits = false, 
         const id = (e.target as HTMLElement).dataset.hotelSection
         if (e.isIntersecting && id && !seen.has(id)) {
           seen.add(id)
-          sendHotelEvent({ code: hotelCode, type: 'section_open', section: id, lang: document.documentElement.lang === 'es' ? 'es' : 'en' })
+          sendHotelEvent({ code: hotelCode, type: 'section_open', section: id, lang: document.documentElement.lang === 'es' ? 'es' : 'en', visit: visitId() })
         }
       }
     }, { threshold: 0.3 })
@@ -547,7 +554,7 @@ export default function GuiaClient({ partner, city, demo, recordVisits = false, 
       const id = a && classify(a)
       // A link that belongs to a place carries its stable id and where in the guide it sits (data-place / data-place-source); the server checks both.
       const place = a?.dataset.place, source = a?.dataset.placeSource
-      if (id) sendHotelEvent({ code: hotelCode, type: 'outbound_click', section: id, lang: document.documentElement.lang === 'es' ? 'es' : 'en', ...(place ? { place } : {}), ...(source ? { source } : {}) })
+      if (id) sendHotelEvent({ code: hotelCode, type: 'outbound_click', section: id, lang: document.documentElement.lang === 'es' ? 'es' : 'en', ...(place ? { place } : {}), ...(source ? { source } : {}), visit: visitId() })
     }
     document.addEventListener('click', onClick, true)
     return () => document.removeEventListener('click', onClick, true)
@@ -1183,6 +1190,8 @@ export default function GuiaClient({ partner, city, demo, recordVisits = false, 
           } as React.CSSProperties)
         : undefined}
     >
+      {/* Hotel edition: take the scan's visit id out of the address before anything else runs (see lib/hotels/visit.ts). */}
+      {hotel && <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: VISIT_TAKE_SCRIPT }} />}
       {demo && (
         <div className={styles.demoBanner} role="note">
           <span>{lang === 'es' ? `Demo preparada para ${demo.prospectName}` : `Demo prepared for ${demo.prospectName}`}</span>
