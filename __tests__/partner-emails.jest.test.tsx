@@ -26,6 +26,31 @@ describe.each(['es', 'en'] as const)('operator approval email (%s)', (lang) => {
     expect(sent[0].html).toContain(`href="${GUIDE}"`) // the button is the guide, not the card
   })
 })
+describe('operator approval email: monthly report line, own-brand line, signature', () => {
+  test('Spanish: the two paragraphs sit after the QR card and before "Si algo no se ve bien"', async () => {
+    await sendApprovalEmail(row({ partner_type: 'operator', lang: 'es' }))
+    const t = sent[0].text
+    const i = [t.indexOf('/tarjeta'), t.indexOf('Cada mes te compartimos cuántos huéspedes abrieron tu guía.'), t.indexOf('¿La quieres con tu marca y tus propios servicios? También existe esa edición: responde a este correo y te cuento.'), t.indexOf('Si algo no se ve bien')]
+    expect(i.every((n) => n > -1)).toBe(true)
+    expect([...i].sort((a, b) => a - b)).toEqual(i)
+    expect(sent[0].html).toContain('>Elena Ferré, Lagomplan</p>')
+  })
+  test('English: the equivalent paragraphs, same place, same signature', async () => {
+    await sendApprovalEmail(row({ partner_type: 'operator', lang: 'en' }))
+    const t = sent[0].text
+    const i = [t.indexOf('/tarjeta'), t.indexOf('Every month we share how many guests opened your guide.'), t.indexOf('Want it with your own brand and your own services?'), t.indexOf('If something does not look right')]
+    expect(i.every((n) => n > -1)).toBe(true)
+    expect([...i].sort((a, b) => a - b)).toEqual(i)
+    expect(sent[0].html).toContain('>Elena Ferré, Lagomplan</p>')
+  })
+  test.each(['es', 'en'] as const)('operator waitlist (%s) is signed the same way; hotel emails keep "Lagomplan"', async (lang) => {
+    await sendWaitlistConfirmation(row({ partner_type: 'operator', lang, zone: null, requested_zone: 'X' }))
+    await sendApprovalEmail(row({ lang })); await sendWaitlistConfirmation(row({ lang, zone: null, requested_zone: 'X' }))
+    expect(sent[0].html).toContain('>Elena Ferré, Lagomplan</p>')
+    expect(sent[1].html).toContain('>Lagomplan</p>'); expect(sent[2].html).toContain('>Lagomplan</p>')
+    expect(sent[1].text + sent[2].text).not.toMatch(/Cada mes|Every month/)
+  })
+})
 describe.each(['es', 'en'] as const)('operator waitlist email (%s)', (lang) => {
   test('mentions the link for the arrival message and the optional QR card', async () => {
     await sendWaitlistConfirmation(row({ partner_type: 'operator', lang, zone: null, requested_zone: 'Coyoacán', status: 'waitlist' }))
