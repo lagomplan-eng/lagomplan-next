@@ -1,5 +1,9 @@
 // lib/hotels/signup.ts — validation of the hotel signup form. Pure.
 import { isHotelZone, type HotelZone } from '../../content/guia/hotel/zones'
+import { isValidRef } from '../outreach/ref'
+
+export type PartnerType = 'hotel' | 'operator'
+export const isPartnerType = (v: unknown): v is PartnerType => v === 'hotel' || v === 'operator'
 
 export interface SignupInput {
   hotelName: string
@@ -9,7 +13,11 @@ export interface SignupInput {
   email: string
   mapsUrl: string | null
   contactPhone: string         // required: WhatsApp or phone
-  rooms: number                // required: number of rooms
+  rooms: number | null         // required for hotels: number of rooms (null for operators)
+  partnerType: PartnerType
+  units: number | null         // required for operators: number of units (null for hotels)
+  neighborhoods: string[] | null // operators: every zone they picked ('condesa' | 'roma' | 'polanco' | 'other')
+  refCode: string | null       // outreach code from ?ref=, same rules as /guia/* (2-32 of a-z 0-9 -)
   contactRole: string | null   // optional: role of the contact at the hotel
   lang: 'es' | 'en'
 }
@@ -33,6 +41,8 @@ export function validateSignup(body: unknown, now = Date.now()): SignupResult {
   if (!Number.isFinite(opened) || now - opened < 3000) return { ok: false, error: 'too_fast' }
 
   const lang = b.lang === 'en' ? 'en' : 'es'
+  if (!isPartnerType(b.partnerType)) return { ok: false, error: 'partnerType' }
+  const partnerType = b.partnerType
   const hotelName = clean(b.hotelName, 160)
   const contactName = clean(b.contactName, 160)
   const email = clean(b.email, 254).toLowerCase()
@@ -43,7 +53,19 @@ export function validateSignup(body: unknown, now = Date.now()): SignupResult {
 
   let zone: HotelZone | null = null
   let requestedZone: string | null = null
-  if (b.zone === 'other') {
+  let neighborhoods: string[] | null = null
+  if (partnerType === 'operator') {
+    // Several zones are allowed. The first supported one is the primary zone (it drives the guide and the approval);
+    // with none supported the sign-up goes to the waitlist, like a hotel in another zone.
+    const picked = Array.isArray(b.neighborhoods) ? b.neighborhoods.filter((z): z is string => typeof z === 'string') : []
+    neighborhoods = ['condesa', 'roma', 'polanco', 'other'].filter((z) => picked.includes(z))
+    if (neighborhoods.length === 0) return { ok: false, error: 'neighborhoods' }
+    zone = (neighborhoods.find(isHotelZone) as HotelZone | undefined) ?? null
+    if (neighborhoods.includes('other')) {
+      requestedZone = clean(b.requestedZone, 120)
+      if (!requestedZone) return { ok: false, error: 'requestedZone' }
+    }
+  } else if (b.zone === 'other') {
     requestedZone = clean(b.requestedZone, 120)
     if (!requestedZone) return { ok: false, error: 'requestedZone' }
   } else if (isHotelZone(b.zone)) {
@@ -68,11 +90,23 @@ export function validateSignup(body: unknown, now = Date.now()): SignupResult {
   const contactPhone = clean(b.contactPhone, 40)
   if (!/^[+\d][\d\s().-]{5,39}$/.test(contactPhone)) return { ok: false, error: 'contactPhone' }
 
-  const rawRooms = clean(b.rooms, 6)
-  const rooms = Number(rawRooms)
-  if (!/^\d+$/.test(rawRooms) || rooms < 1 || rooms > 5000) return { ok: false, error: 'rooms' }
+  let rooms: number | null = null
+  let units: number | null = null
+  if (partnerType === 'operator') {
+    const rawUnits = clean(b.units, 6)
+    units = Number(rawUnits)
+    if (!/^\d+$/.test(rawUnits) || units < 1 || units > 5000) return { ok: false, error: 'units' }
+  } else {
+    const rawRooms = clean(b.rooms, 6)
+    rooms = Number(rawRooms)
+    if (!/^\d+$/.test(rawRooms) || rooms < 1 || rooms > 5000) return { ok: false, error: 'rooms' }
+  }
+
+  // Anything that is not a valid outreach code is ignored (not an error).
+  const rawRef = typeof b.ref === 'string' ? b.ref.trim() : ''
+  const refCode = isValidRef(rawRef) ? rawRef : null
 
   const contactRole = clean(b.contactRole, 120) || null
 
-  return { ok: true, value: { hotelName, zone, requestedZone, contactName, email, mapsUrl, contactPhone, rooms, contactRole, lang } }
+  return { ok: true, value: { hotelName, zone, requestedZone, contactName, email, mapsUrl, contactPhone, rooms, partnerType, units, neighborhoods, refCode, contactRole, lang } }
 }

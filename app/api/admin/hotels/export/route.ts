@@ -1,4 +1,4 @@
-/** GET /api/admin/hotels/export?status=&zone=&q= — CSV of the dashboard table (same filters). Admin only. */
+/** GET /api/admin/hotels/export?status=&zone=&q=&type= — CSV of the dashboard table (same filters). Admin only. */
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminEmail } from '../../../../../lib/hotels/admin'
 import { loadDashboard } from '../../../../../lib/hotels/stats'
@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
   if (!(await getAdminEmail())) return new NextResponse(null, { status: 404 })
   const sp = req.nextUrl.searchParams
   const { hotels } = await loadDashboard()
-  const rows = filterHotels(hotels, { status: sp.get('status') ?? undefined, zone: sp.get('zone') ?? undefined, q: sp.get('q') ?? undefined })
+  const rows = filterHotels(hotels, { status: sp.get('status') ?? undefined, zone: sp.get('zone') ?? undefined, q: sp.get('q') ?? undefined, type: sp.get('type') ?? undefined })
   return new NextResponse(hotelsToCsv(rows), {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',

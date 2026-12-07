@@ -7,15 +7,20 @@
 export type FormLang = 'es' | 'en'
 
 export type FormField =
-  | 'hotelName' | 'zone' | 'requestedZone' | 'contactName' | 'email'
-  | 'contactPhone' | 'rooms' | 'mapsUrl' | 'terms'
+  | 'partnerType' | 'hotelName' | 'zone' | 'neighborhoods' | 'requestedZone' | 'contactName' | 'email'
+  | 'contactPhone' | 'rooms' | 'units' | 'mapsUrl' | 'terms'
 
 /** Top-to-bottom order in the form: the first field with a problem is the one the page scrolls to. */
 export const FIELD_ORDER: FormField[] = [
-  'hotelName', 'zone', 'requestedZone', 'contactName', 'email', 'contactPhone', 'rooms', 'mapsUrl', 'terms',
+  'partnerType', 'hotelName', 'zone', 'neighborhoods', 'requestedZone', 'contactName', 'email', 'contactPhone', 'rooms', 'units', 'mapsUrl', 'terms',
 ]
 
+export type PartnerType = 'hotel' | 'operator'
+
 export interface FormValues {
+  partnerType: PartnerType
+  units: string           // operators
+  neighborhoods: string[] // operators: 'condesa' | 'roma' | 'polanco' | 'other'
   hotelName: string
   zone: string            // '' | 'condesa' | 'roma' | 'polanco' | 'other'
   requestedZone: string
@@ -32,6 +37,13 @@ export type FormErrors = Partial<Record<FormField, string>>
 
 const MSG: Record<FormLang, Record<string, string>> = {
   es: {
+    operatorName: 'Escribe el nombre de tu alojamiento o marca',
+    neighborhoods: 'Elige al menos una zona',
+    requestedZoneOp: 'Escribe en qué colonia están tus alojamientos',
+    unitsMissing: 'Escribe el número de unidades',
+    unitsDigits: 'Solo números, por ejemplo 8',
+    unitsRange: 'Escribe un número entre 1 y 5000',
+    partnerType: 'Elige el tipo de alojamiento',
     hotelName: 'Escribe el nombre del hotel',
     zone: 'Elige una zona',
     requestedZone: 'Escribe en qué colonia está tu hotel',
@@ -47,6 +59,13 @@ const MSG: Record<FormLang, Record<string, string>> = {
     terms: 'Acepta los términos para continuar',
   },
   en: {
+    operatorName: 'Enter the name of your property or brand',
+    neighborhoods: 'Choose at least one zone',
+    requestedZoneOp: 'Enter which neighborhood your units are in',
+    unitsMissing: 'Enter the number of units',
+    unitsDigits: 'Numbers only, for example 8',
+    unitsRange: 'Enter a number between 1 and 5000',
+    partnerType: 'Choose the type of accommodation',
     hotelName: 'Enter the hotel name',
     zone: 'Choose a zone',
     requestedZone: 'Enter which neighborhood your hotel is in',
@@ -70,8 +89,13 @@ const PHONE_RE = /^[+\d][\d\s().-]{5,39}$/
 export function validateForm(v: FormValues, lang: FormLang): FormErrors {
   const m = MSG[lang]
   const e: FormErrors = {}
-  if (!v.hotelName.trim()) e.hotelName = m.hotelName
-  if (!v.zone) e.zone = m.zone
+  const op = v.partnerType === 'operator'
+  if (v.partnerType !== 'hotel' && !op) e.partnerType = m.partnerType
+  if (!v.hotelName.trim()) e.hotelName = op ? m.operatorName : m.hotelName
+  if (op) {
+    if (v.neighborhoods.length === 0) e.neighborhoods = m.neighborhoods
+    else if (v.neighborhoods.includes('other') && !v.requestedZone.trim()) e.requestedZone = m.requestedZoneOp
+  } else if (!v.zone) e.zone = m.zone
   else if (v.zone === 'other' && !v.requestedZone.trim()) e.requestedZone = m.requestedZone
   if (!v.contactName.trim()) e.contactName = m.contactName
 
@@ -83,10 +107,17 @@ export function validateForm(v: FormValues, lang: FormLang): FormErrors {
   if (!phone) e.contactPhone = m.phoneMissing
   else if (!PHONE_RE.test(phone)) e.contactPhone = m.phoneInvalid
 
-  const rooms = v.rooms.trim()
-  if (!rooms) e.rooms = m.roomsMissing
-  else if (!/^\d+$/.test(rooms)) e.rooms = m.roomsDigits
-  else if (Number(rooms) < 1 || Number(rooms) > 5000) e.rooms = m.roomsRange
+  if (op) {
+    const units = v.units.trim()
+    if (!units) e.units = m.unitsMissing
+    else if (!/^\d+$/.test(units)) e.units = m.unitsDigits
+    else if (Number(units) < 1 || Number(units) > 5000) e.units = m.unitsRange
+  } else {
+    const rooms = v.rooms.trim()
+    if (!rooms) e.rooms = m.roomsMissing
+    else if (!/^\d+$/.test(rooms)) e.rooms = m.roomsDigits
+    else if (Number(rooms) < 1 || Number(rooms) > 5000) e.rooms = m.roomsRange
+  }
 
   const maps = v.mapsUrl.trim()
   if (maps) {
@@ -112,6 +143,7 @@ export function firstInvalid(errors: FormErrors): FormField | null {
  */
 export function serverErrorToField(code: string, v: FormValues, lang: FormLang): { field: FormField; message: string } | null {
   const fieldByCode: Record<string, FormField> = {
+    partnerType: 'partnerType', neighborhoods: 'neighborhoods', units: 'units',
     hotelName: 'hotelName', zone: 'zone', requestedZone: 'requestedZone', contactName: 'contactName', email: 'email',
     contactPhone: 'contactPhone', rooms: 'rooms', mapsUrl: 'mapsUrl', terms: 'terms',
   }
@@ -119,6 +151,7 @@ export function serverErrorToField(code: string, v: FormValues, lang: FormLang):
   if (!field) return null
   const m = MSG[lang]
   const fallback: Record<FormField, string> = {
+    partnerType: m.partnerType, neighborhoods: m.neighborhoods, units: m.unitsDigits,
     hotelName: m.hotelName, zone: m.zone, requestedZone: m.requestedZone, contactName: m.contactName,
     email: m.emailInvalid, contactPhone: m.phoneInvalid, rooms: m.roomsDigits, mapsUrl: m.mapsInvalid, terms: m.terms,
   }

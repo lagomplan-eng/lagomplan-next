@@ -2,14 +2,26 @@
 
 import { useRef, useState } from 'react'
 import { getRoute } from '../../lib/routes'
+import { gaTrack } from '../../lib/analytics/ga'
 import {
   firstInvalid, serverErrorToField, validateForm,
-  type FormErrors, type FormField, type FormValues,
+  type FormErrors, type FormField, type FormValues, type PartnerType,
 } from '../../lib/hotels/signup-form'
 
 // Labels carry no asterisk: the component adds " *" to every required field. Optional ones say "(opcional)".
 const copy = {
   es: {
+    type: '¿Qué tipo de alojamiento son?',
+    typeHotel: 'Hotel',
+    typeOperator: 'Departamentos o casas en renta',
+    opName: 'Nombre de tu alojamiento o marca',
+    opZones: '¿En qué zonas están tus alojamientos?',
+    opOther: 'Otra zona',
+    opWhich: '¿En qué colonia están?',
+    units: 'Número de unidades',
+    unitsHint: 'Departamentos o casas, solo el número, por ejemplo 8',
+    opRole: 'Tu cargo (opcional)',
+    opOkPending: 'Te enviamos tu enlace para el mensaje de llegada en un día hábil. La tarjeta con QR es opcional: si la quieres, te la mandamos también.',
     requiredNote: '* Campos obligatorios',
     hotel: 'Nombre del hotel',
     zone: 'Zona',
@@ -38,6 +50,17 @@ const copy = {
     tooFast: 'No pudimos enviar el formulario. Espera unos segundos e inténtalo de nuevo.',
   },
   en: {
+    type: 'What type of accommodation is it?',
+    typeHotel: 'Hotel',
+    typeOperator: 'Apartments or houses for rent',
+    opName: 'Name of your property or brand',
+    opZones: 'Which zones are your units in?',
+    opOther: 'Another zone',
+    opWhich: 'Which neighborhood are they in?',
+    units: 'Number of units',
+    unitsHint: 'Apartments or houses, just the number, for example 8',
+    opRole: 'Your role (optional)',
+    opOkPending: 'We will send you your link for the arrival message within one business day. The QR card is optional: if you want it, we will send it too.',
     requiredNote: '* Required fields',
     hotel: 'Hotel name',
     zone: 'Zone',
@@ -73,14 +96,22 @@ const label = 'block font-sans text-[13px] font-semibold text-[#0F3A33] mb-1.5'
 
 type Values = FormValues & { website: string }
 const EMPTY: Values = {
+  partnerType: 'hotel', units: '', neighborhoods: [],
   hotelName: '', zone: '', requestedZone: '', contactName: '', email: '', contactPhone: '', rooms: '',
   contactRole: '', mapsUrl: '', terms: false, website: '',
 }
 
-export default function HotelSignupForm({ locale }: { locale: 'es' | 'en' }) {
+export default function HotelSignupForm({ locale, initialType = 'hotel', refCode = null }: {
+  locale: 'es' | 'en'
+  /** 'operator' on /para-operadores and ?tipo=operador; 'hotel' otherwise. */
+  initialType?: PartnerType
+  /** Outreach code from ?ref=, already validated on the server; sent along with the sign-up. */
+  refCode?: string | null
+}) {
   const t = copy[locale]
   const openedAt = useRef(Date.now())
-  const [f, setF] = useState<Values>(EMPTY)
+  const [f, setF] = useState<Values>({ ...EMPTY, partnerType: initialType })
+  const op = f.partnerType === 'operator'
   const [state, setState] = useState<'idle' | 'loading' | 'pending' | 'waitlist'>('idle')
   const [errors, setErrors] = useState<FormErrors>({})
   const [error, setError] = useState<string | null>(null)
@@ -92,6 +123,12 @@ export default function HotelSignupForm({ locale }: { locale: 'es' | 'en' }) {
     if (k in errors) setErrors((p) => { const n = { ...p }; delete n[k as FormField]; return n })
     if (k === 'zone') setErrors((p) => { const n = { ...p }; delete n.requestedZone; return n })
   }
+
+  const toggleZone = (z: string) => {
+    setF((p) => ({ ...p, neighborhoods: p.neighborhoods.includes(z) ? p.neighborhoods.filter((x) => x !== z) : [...p.neighborhoods, z] }))
+    setErrors((p) => { const n = { ...p }; delete n.neighborhoods; delete n.requestedZone; return n })
+  }
+  const setType = (v: PartnerType) => { setF((p) => ({ ...p, partnerType: v })); setErrors({}) }
 
   function focusField(field: FormField | null) {
     if (!field) return
@@ -134,7 +171,7 @@ export default function HotelSignupForm({ locale }: { locale: 'es' | 'en' }) {
       const res = await fetch('/api/hotels/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...f, lang: locale, openedAt: openedAt.current }),
+        body: JSON.stringify({ ...f, ...(op ? { zone: '' } : {}), ref: refCode ?? undefined, lang: locale, openedAt: openedAt.current }),
       })
       const j = await res.json().catch(() => ({}))
       if (res.status === 429) { setError(t.rate); setState('idle'); return }
@@ -147,7 +184,10 @@ export default function HotelSignupForm({ locale }: { locale: 'es' | 'en' }) {
         return
       }
       if (!res.ok) throw new Error('failed')
-      setState(f.zone === 'other' ? 'waitlist' : 'pending')
+      // Own event, never `sign_up` (that is for traveler accounts). Only the type: nothing the person typed.
+      gaTrack('partner_signup', { partner_type: f.partnerType })
+      const supported = op ? f.neighborhoods.some((z) => z !== 'other') : f.zone !== 'other'
+      setState(supported ? 'pending' : 'waitlist')
     } catch {
       setError(t.error); setState('idle')
     }
@@ -157,7 +197,7 @@ export default function HotelSignupForm({ locale }: { locale: 'es' | 'en' }) {
     return (
       <div role="status" className="rounded-[10px] px-6 py-5 font-sans text-[15px] text-[#0F3A33] leading-[1.7]"
         style={{ background: 'rgba(15,58,51,0.07)', border: '1px solid rgba(15,58,51,0.12)' }}>
-        {state === 'waitlist' ? t.okWaitlist : t.okPending}
+        {state === 'waitlist' ? t.okWaitlist : op ? t.opOkPending : t.okPending}
       </div>
     )
   }
@@ -166,24 +206,56 @@ export default function HotelSignupForm({ locale }: { locale: 'es' | 'en' }) {
     <form onSubmit={submit} className="space-y-5" noValidate>
       <p className="font-sans text-[13px] text-[#3E5F58] -mt-4">{t.requiredNote}</p>
 
-      <div>{lbl('hotelName', t.hotel, true)}
+      <fieldset id="h-partnerType" aria-required="true">
+        <legend className={label}>{t.type}<span aria-hidden="true" className="text-[#B3261E]"> *</span></legend>
+        {(['hotel', 'operator'] as const).map((v) => (
+          <label key={v} className="flex items-center gap-2 font-sans text-[14px] text-[#1C1C1A] mb-1.5">
+            <input type="radio" name="partnerType" value={v} checked={f.partnerType === v} onChange={() => setType(v)} />
+            {v === 'hotel' ? t.typeHotel : t.typeOperator}
+          </label>
+        ))}
+      </fieldset>
+
+      <div>{lbl('hotelName', op ? t.opName : t.hotel, true)}
         <input id="h-hotelName" className={cls('hotelName')} maxLength={160} autoComplete="organization" value={f.hotelName} onChange={set('hotelName')} {...aria('hotelName')} />
         {err('hotelName')}</div>
 
-      <div>{lbl('zone', t.zone, true)}
-        <select id="h-zone" className={cls('zone')} value={f.zone} onChange={set('zone')} {...aria('zone')}>
-          <option value="">{t.pick}</option>
-          <option value="condesa">{t.zones.condesa}</option>
-          <option value="roma">{t.zones.roma}</option>
-          <option value="polanco">{t.zones.polanco}</option>
-          <option value="other">{t.zones.other}</option>
-        </select>
-        {err('zone')}</div>
+      {op ? (
+        <>
+          <fieldset id="h-neighborhoods" tabIndex={-1} aria-required="true" aria-invalid={errors.neighborhoods ? true : undefined}>
+            <legend className={label}>{t.opZones}<span aria-hidden="true" className="text-[#B3261E]"> *</span></legend>
+            {(['condesa', 'roma', 'polanco', 'other'] as const).map((z) => (
+              <label key={z} className="flex items-center gap-2 font-sans text-[14px] text-[#1C1C1A] mb-1.5">
+                <input type="checkbox" checked={f.neighborhoods.includes(z)} onChange={() => toggleZone(z)} />
+                {z === 'other' ? t.opOther : t.zones[z]}
+              </label>
+            ))}
+            {err('neighborhoods')}
+          </fieldset>
+          {f.neighborhoods.includes('other') && (
+            <div>{lbl('requestedZone', t.opWhich, true)}
+              <input id="h-requestedZone" className={cls('requestedZone')} maxLength={120} value={f.requestedZone} onChange={set('requestedZone')} {...aria('requestedZone')} />
+              {err('requestedZone')}</div>
+          )}
+        </>
+      ) : (
+        <>
+          <div>{lbl('zone', t.zone, true)}
+            <select id="h-zone" className={cls('zone')} value={f.zone} onChange={set('zone')} {...aria('zone')}>
+              <option value="">{t.pick}</option>
+              <option value="condesa">{t.zones.condesa}</option>
+              <option value="roma">{t.zones.roma}</option>
+              <option value="polanco">{t.zones.polanco}</option>
+              <option value="other">{t.zones.other}</option>
+            </select>
+            {err('zone')}</div>
 
-      {f.zone === 'other' && (
-        <div>{lbl('requestedZone', t.which, true)}
-          <input id="h-requestedZone" className={cls('requestedZone')} maxLength={120} value={f.requestedZone} onChange={set('requestedZone')} {...aria('requestedZone')} />
-          {err('requestedZone')}</div>
+          {f.zone === 'other' && (
+            <div>{lbl('requestedZone', t.which, true)}
+              <input id="h-requestedZone" className={cls('requestedZone')} maxLength={120} value={f.requestedZone} onChange={set('requestedZone')} {...aria('requestedZone')} />
+              {err('requestedZone')}</div>
+          )}
+        </>
       )}
 
       <div>{lbl('contactName', t.contact, true)}
@@ -199,12 +271,19 @@ export default function HotelSignupForm({ locale }: { locale: 'es' | 'en' }) {
         {hint('contactPhone', t.phoneHint)}
         {err('contactPhone')}</div>
 
-      <div>{lbl('rooms', t.rooms, true)}
-        <input id="h-rooms" type="text" inputMode="numeric" className={cls('rooms')} maxLength={6} value={f.rooms} onChange={set('rooms')} {...aria('rooms', true)} />
-        {hint('rooms', t.roomsHint)}
-        {err('rooms')}</div>
+      {op ? (
+        <div>{lbl('units', t.units, true)}
+          <input id="h-units" type="text" inputMode="numeric" className={cls('units')} maxLength={6} value={f.units} onChange={set('units')} {...aria('units', true)} />
+          {hint('units', t.unitsHint)}
+          {err('units')}</div>
+      ) : (
+        <div>{lbl('rooms', t.rooms, true)}
+          <input id="h-rooms" type="text" inputMode="numeric" className={cls('rooms')} maxLength={6} value={f.rooms} onChange={set('rooms')} {...aria('rooms', true)} />
+          {hint('rooms', t.roomsHint)}
+          {err('rooms')}</div>
+      )}
 
-      <div>{lbl('contactRole', t.role, false)}
+      <div>{lbl('contactRole', op ? t.opRole : t.role, false)}
         <input id="h-contactRole" className={input} maxLength={120} autoComplete="organization-title" value={f.contactRole} onChange={set('contactRole')} /></div>
 
       <div>{lbl('mapsUrl', t.maps, false)}

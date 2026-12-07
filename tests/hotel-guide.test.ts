@@ -49,7 +49,7 @@ eq('no extra fields kept', Object.keys(parseHotelEvent({ ...ok, ip: '1.1.1.1', u
 
 // signup
 const now = 1_000_000
-const form = { hotelName: ' Casa  Roma ', zone: 'roma', contactName: 'Ana', email: 'ANA@Hotel.com', terms: true, website: '', openedAt: now - 10_000, lang: 'es', mapsUrl: '', contactPhone: '+52 55 1234 5678', rooms: '24' }
+const form = { partnerType: 'hotel', hotelName: ' Casa  Roma ', zone: 'roma', contactName: 'Ana', email: 'ANA@Hotel.com', terms: true, website: '', openedAt: now - 10_000, lang: 'es', mapsUrl: '', contactPhone: '+52 55 1234 5678', rooms: '24' }
 const r1 = validateSignup(form, now)
 eq('valid pending', r1.ok === true && r1.value.zone === 'roma' && r1.value.email === 'ana@hotel.com' && r1.value.hotelName === 'Casa Roma', true)
 const r2 = validateSignup({ ...form, zone: 'other', requestedZone: 'Coyoacán' }, now)

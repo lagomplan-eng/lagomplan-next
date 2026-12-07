@@ -20,6 +20,11 @@ export interface HotelRow {
   contact_phone?: string | null
   rooms?: number | null
   contact_role?: string | null
+  /** Partner type and operator fields (migration 20261202000000); absent until it is applied (treat absent as 'hotel'). */
+  partner_type?: 'hotel' | 'operator'
+  units?: number | null
+  neighborhoods?: string[] | null
+  ref_code?: string | null
   /** Report "count from" date, set in /admin/hoteles (migration 20261127000000); absent until it is applied. "YYYY-MM-DD". */
   count_from?: string | null
   terms_accepted_at: string

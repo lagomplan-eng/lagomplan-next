@@ -32,6 +32,7 @@ const LEGACY_REDIRECTS: Record<string, string> = {
   '/nosotras':        '/es/nosotras',
   '/contacto':        '/es/contacto',
   '/para-hoteles':    '/es/para-hoteles',
+  '/para-operadores': '/es/para-operadores',
   '/mis-viajes':      '/es/mis-viajes',
   '/iniciar-sesion':  '/es/login',
   '/crear-cuenta':    '/es/crear-cuenta',
