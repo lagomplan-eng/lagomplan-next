@@ -51,6 +51,20 @@ export function sendSignupNotification(h: HotelRow) {
 
 /** To the hotel, waitlist only: a confirmation, nothing else. */
 export function sendWaitlistConfirmation(h: HotelRow) {
+  // Operators (rental apartments and houses) get their own wording; the hotel emails below are unchanged.
+  if (h.partner_type === 'operator') {
+    return h.lang === 'en'
+      ? send(h.contact_email, 'We got your request', [
+          `Hi ${esc(h.contact_name)}, thank you for writing to us.`,
+          `For now the neighborhood guide covers Condesa, Roma Norte and Polanco. We saved ${esc(h.hotel_name)} on our list for ${esc(h.requested_zone ?? 'your area')} and we will write to you when we get there.`,
+          `When that day comes, we will send you your link to paste into your arrival message, and the printable QR card if you want it.`,
+        ])
+      : send(h.contact_email, 'Recibimos tu solicitud', [
+          `Hola ${esc(h.contact_name)}, gracias por escribirnos.`,
+          `Por ahora la guía de barrio cubre Condesa, Roma Norte y Polanco. Guardamos a ${esc(h.hotel_name)} en nuestra lista para ${esc(h.requested_zone ?? 'tu zona')} y te escribimos cuando lleguemos.`,
+          `Ese día te mandamos tu enlace para pegar en tu mensaje de llegada, y la tarjeta con QR para imprimir si la quieres.`,
+        ])
+  }
   return h.lang === 'en'
     ? send(h.contact_email, 'We got your request', [
         `Hi ${esc(h.contact_name)}, thank you for writing to us.`,
@@ -67,6 +81,22 @@ export function sendApprovalEmail(h: HotelRow) {
   // Links a person reads: the readable address when the hotel has one (lib/hotels/aliases.ts), else the random code.
   const card = hotelShownCardUrl(h.code)
   const guide = hotelShownUrl(h.code)
+  if (h.partner_type === 'operator') {
+    // Operators: the link to paste in the arrival message comes first; the QR card is an optional extra.
+    return h.lang === 'en'
+      ? send(h.contact_email, 'Your Lagomplan neighborhood guide link is ready', [
+          `Hi ${esc(h.contact_name)}, thank you for joining.`,
+          `Your link is ready. Paste it into your arrival message and your guests open the guide on their phone, with no app: <a href="${esc(guide)}">${esc(guide)}</a>`,
+          `If you also want a printed QR card for the apartment, it is here (optional). It opens on a page where you can print it or save it as a PDF (A6, portrait): <a href="${esc(card)}">${esc(card)}</a>`,
+          `If something does not look right, reply to this email.`,
+        ], { label: 'Open my guide', href: guide })
+      : send(h.contact_email, 'Tu enlace de la guía de barrio de Lagomplan está listo', [
+          `Hola ${esc(h.contact_name)}, gracias por sumarte.`,
+          `Tu enlace ya está listo. Pégalo en tu mensaje de llegada y tus huéspedes abren la guía desde el celular, sin app: <a href="${esc(guide)}">${esc(guide)}</a>`,
+          `Si además quieres una tarjeta con QR impresa para el departamento, aquí está (es opcional). Se abre en una página donde puedes imprimirla o guardarla como PDF (A6, vertical): <a href="${esc(card)}">${esc(card)}</a>`,
+          `Si algo no se ve bien, responde a este correo.`,
+        ], { label: 'Abrir mi guía', href: guide })
+  }
   return h.lang === 'en'
     ? send(h.contact_email, 'Your Lagomplan neighborhood guide is ready', [
         `Hi ${esc(h.contact_name)}, thank you for joining.`,

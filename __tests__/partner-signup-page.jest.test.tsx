@@ -88,3 +88,25 @@ test('an invalid ref in the address is ignored by the page', () => {
   render(el)
   expect(document.querySelector('form')).toBeInTheDocument()
 })
+
+describe('GA4 partner_signup', () => {
+  afterEach(() => { delete (window as { gtag?: unknown }).gtag })
+  test.each(['hotel', 'operator'] as const)('fires once per sign-up with only partner_type (%s), never sign_up', async (partnerType) => {
+    const gtag = jest.fn(); (window as { gtag?: unknown }).gtag = gtag
+    ;(global.fetch as jest.Mock).mockResolvedValue({ status: 200, ok: true, json: async () => ({ ok: true }) })
+    render(<HotelSignupForm locale="es" initialType={partnerType} />)
+    type('h-hotelName', 'Casa'); type('h-contactName', 'Ana'); type('h-email', 'ana@casa.com'); type('h-contactPhone', '55 1234 5678')
+    if (partnerType === 'hotel') { fireEvent.change(document.getElementById('h-zone')!, { target: { value: 'roma' } }); type('h-rooms', '12') }
+    else { type('h-units', '8'); fireEvent.click(screen.getByLabelText('Roma Norte')) }
+    fireEvent.click(document.getElementById('h-terms')!)
+    fireEvent.click(screen.getByRole('button', { name: /Pedir mi guía/ }))
+    await waitFor(() => expect(screen.getByRole('status')).toBeInTheDocument())
+    expect(gtag.mock.calls).toEqual([['event', 'partner_signup', { partner_type: partnerType }]])
+  })
+  test('nothing is sent when the form is refused', () => {
+    const gtag = jest.fn(); (window as { gtag?: unknown }).gtag = gtag
+    render(<HotelSignupForm locale="es" />)
+    fireEvent.click(screen.getByRole('button', { name: /Pedir mi guía/ }))
+    expect(gtag).not.toHaveBeenCalled()
+  })
+})

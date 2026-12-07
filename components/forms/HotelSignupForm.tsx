@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { getRoute } from '../../lib/routes'
+import { gaTrack } from '../../lib/analytics/ga'
 import {
   firstInvalid, serverErrorToField, validateForm,
   type FormErrors, type FormField, type FormValues, type PartnerType,
@@ -183,6 +184,8 @@ export default function HotelSignupForm({ locale, initialType = 'hotel', refCode
         return
       }
       if (!res.ok) throw new Error('failed')
+      // Own event, never `sign_up` (that is for traveler accounts). Only the type: nothing the person typed.
+      gaTrack('partner_signup', { partner_type: f.partnerType })
       const supported = op ? f.neighborhoods.some((z) => z !== 'other') : f.zone !== 'other'
       setState(supported ? 'pending' : 'waitlist')
     } catch {
