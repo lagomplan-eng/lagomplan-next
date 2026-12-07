@@ -5,9 +5,9 @@ import { validateSignup } from '../lib/hotels/signup'
 let failed = 0
 const eq = (n: string, g: unknown, w: unknown) => { if (JSON.stringify(g) !== JSON.stringify(w)) { failed++; console.error(`FAIL ${n}: got ${JSON.stringify(g)}, want ${JSON.stringify(w)}`) } }
 
-const ok: FormValues = { hotelName: 'Casa Roma', zone: 'roma', requestedZone: '', contactName: 'Ana', email: 'ana@hotel.com', contactPhone: '55 1234 5678', rooms: '12', contactRole: '', mapsUrl: '', terms: true }
+const ok: FormValues = { partnerType: 'hotel', units: '', neighborhoods: [], hotelName: 'Casa Roma', zone: 'roma', requestedZone: '', contactName: 'Ana', email: 'ana@hotel.com', contactPhone: '55 1234 5678', rooms: '12', contactRole: '', mapsUrl: '', terms: true }
 const now = 1_000_000
-const server = (v: FormValues) => validateSignup({ ...v, website: '', openedAt: now - 10_000, lang: 'es' }, now)
+const server = (v: FormValues, extra: object = {}) => validateSignup({ ...v, website: '', openedAt: now - 10_000, lang: 'es', ...extra }, now)
 
 // Every case: the browser accepts it exactly when the server does, and a refusal names the same field.
 const cases: [string, Partial<FormValues>][] = [
@@ -33,6 +33,16 @@ const cases: [string, Partial<FormValues>][] = [
   ['bad maps link', { mapsUrl: 'no es un enlace' }],
   ['javascript maps link', { mapsUrl: 'javascript:alert(1)' }],
   ['terms not accepted', { terms: false }],
+  // operator (rental apartments and houses): units instead of rooms, several zones instead of one
+  ['operator valid', { partnerType: 'operator', units: '8', neighborhoods: ['condesa', 'roma'], zone: '', rooms: '' }],
+  ['operator valid, only another zone', { partnerType: 'operator', units: '3', neighborhoods: ['other'], requestedZone: 'Coyoacán', zone: '', rooms: '' }],
+  ['operator no units', { partnerType: 'operator', units: '', neighborhoods: ['roma'], zone: '', rooms: '' }],
+  ['operator units zero', { partnerType: 'operator', units: '0', neighborhoods: ['roma'], zone: '', rooms: '' }],
+  ['operator units decimal', { partnerType: 'operator', units: '2.5', neighborhoods: ['roma'], zone: '', rooms: '' }],
+  ['operator units too many', { partnerType: 'operator', units: '5001', neighborhoods: ['roma'], zone: '', rooms: '' }],
+  ['operator no zone picked', { partnerType: 'operator', units: '8', neighborhoods: [], zone: '', rooms: '' }],
+  ['operator other zone without name', { partnerType: 'operator', units: '8', neighborhoods: ['other'], requestedZone: '', zone: '', rooms: '' }],
+  ['operator does not need rooms', { partnerType: 'operator', units: '8', neighborhoods: ['polanco'], zone: '', rooms: '' }],
 ]
 for (const [name, patch] of cases) {
   const v = { ...ok, ...patch }
@@ -48,8 +58,20 @@ for (const [name, patch] of cases) {
 }
 
 // plain-words messages, ES and EN
-const empty: FormValues = { hotelName: '', zone: '', requestedZone: '', contactName: '', email: '', contactPhone: '', rooms: '', contactRole: '', mapsUrl: '', terms: false }
+const empty: FormValues = { partnerType: 'hotel', units: '', neighborhoods: [], hotelName: '', zone: '', requestedZone: '', contactName: '', email: '', contactPhone: '', rooms: '', contactRole: '', mapsUrl: '', terms: false }
 const es = validateForm(empty, 'es'), en = validateForm(empty, 'en')
+// the type is required on the server, hotel by default in the form
+eq('server: no partnerType is refused', (server(ok, { partnerType: undefined }) as { error?: string }).error, 'partnerType')
+eq('server: unknown partnerType is refused', (server(ok, { partnerType: 'hostel' }) as { error?: string }).error, 'partnerType')
+const opv = { ...ok, partnerType: 'operator' as const, units: '8', neighborhoods: ['roma', 'condesa', 'other'], requestedZone: 'Coyoacán', zone: '', rooms: '' }
+const opr = server(opv)
+eq('operator: kept fields', opr.ok === true && [opr.value.partnerType, opr.value.units, opr.value.rooms, opr.value.zone, opr.value.neighborhoods], ['operator', 8, null, 'condesa', ['condesa', 'roma', 'other']])
+eq('operator: only another zone goes to the waitlist (zone null)', (() => { const r = server({ ...opv, neighborhoods: ['other'] }); return r.ok === true && r.value.zone })(), null)
+eq('hotel: units and neighborhoods stay empty', (() => { const r = server(ok); return r.ok === true && [r.value.partnerType, r.value.units, r.value.neighborhoods] })(), ['hotel', null, null])
+// outreach code: the /guia/* rules, anything else ignored
+for (const [code, want] of [['hotel-x', 'hotel-x'], ['ab', 'ab'], ['a', null], ['Hotel-X', null], ['x'.repeat(33), null], ['a b', null], ['<script>', null], [12, null], [undefined, null]] as const) {
+  eq(`ref ${JSON.stringify(code)}`, (() => { const r = server(ok, { ref: code }); return r.ok === true && r.value.refCode })(), want)
+}
 eq('all required fields flagged when empty', Object.keys(es).sort(), ['contactName', 'contactPhone', 'email', 'hotelName', 'rooms', 'terms', 'zone'])
 eq('es: rooms missing', es.rooms, 'Escribe el número de habitaciones')
 eq('es: phone missing', es.contactPhone, 'Escribe un WhatsApp o teléfono')

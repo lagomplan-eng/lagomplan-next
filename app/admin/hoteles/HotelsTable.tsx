@@ -21,13 +21,14 @@ export default function HotelsTable({ hotels, totals }: {
   const router = useRouter()
   const [status, setStatus] = useState('')
   const [zone, setZone] = useState('')
+  const [type, setType] = useState('')
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
   const [editing, setEditing] = useState<{ id: string; notes: string } | null>(null)
 
-  const rows = useMemo(() => filterHotels(hotels, { status, zone, q }), [hotels, status, zone, q])
-  const exportHref = `/api/admin/hotels/export?${new URLSearchParams({ ...(status && { status }), ...(zone && { zone }), ...(q && { q }) })}`
+  const rows = useMemo(() => filterHotels(hotels, { status, zone, q, type }), [hotels, status, zone, q, type])
+  const exportHref = `/api/admin/hotels/export?${new URLSearchParams({ ...(status && { status }), ...(zone && { zone }), ...(type && { type }), ...(q && { q }) })}`
 
   async function act(id: string, action: string, notes?: string) {
     setBusy(id + action); setMsg(null)
@@ -65,21 +66,30 @@ export default function HotelsTable({ hotels, totals }: {
           {(Object.keys(ZONE_LABEL) as (keyof typeof ZONE_LABEL)[]).map((z) => <option key={z} value={z}>{ZONE_LABEL[z]}</option>)}
           <option value="other">Otra zona (lista de espera)</option>
         </select>
+        <select aria-label="Tipo" value={type} onChange={(e) => setType(e.target.value)} style={{ padding: 8 }}>
+          <option value="">Todos los tipos</option><option value="hotel">Hotel</option><option value="operator">Operador (rentas)</option>
+        </select>
         <a href={exportHref} style={{ ...btn, textDecoration: 'none', padding: '8px 12px' }}>Exportar CSV</a>
         <span role="status" style={{ fontSize: 13 }}>{msg}</span>
       </div>
       <div style={{ overflowX: 'auto', background: '#fff', borderRadius: 12 }}>
         <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 900 }}>
           <thead><tr>
-            {['Hotel', 'Zona', 'Estado', 'Edición', 'Contacto', 'Alta', 'Aprobación', 'Escaneos 30 d', 'Escaneos total', 'Último escaneo'].map((h) => <th key={h} style={th}>{h}</th>)}
+            {['Hotel', 'Tipo', 'Zona', 'Estado', 'Edición', 'Contacto', 'Alta', 'Aprobación', 'Escaneos 30 d', 'Escaneos total', 'Último escaneo'].map((h) => <th key={h} style={th}>{h}</th>)}
           </tr></thead>
           <tbody>
-            {rows.length === 0 && <tr><td style={td} colSpan={10}>Sin resultados.</td></tr>}
+            {rows.length === 0 && <tr><td style={td} colSpan={11}>Sin resultados.</td></tr>}
             {rows.map((h) => (
               <Fragment key={h.id}>
                 <tr>
-                  <td style={{ ...td, borderBottom: 'none' }}><a href={`/admin/hoteles/${h.id}`} style={{ color: '#0F3A33', fontWeight: 700 }}>{h.hotel_name}</a>{h.rooms ? <div style={{ fontSize: 12, color: '#6B8F86' }}>{h.rooms} habitaciones</div> : null}</td>
-                  <td style={{ ...td, borderBottom: 'none' }}>{h.zone ? ZONE_LABEL[h.zone] : <em>{h.requested_zone ?? '—'}</em>}</td>
+                  <td style={{ ...td, borderBottom: 'none' }}><a href={`/admin/hoteles/${h.id}`} style={{ color: '#0F3A33', fontWeight: 700 }}>{h.hotel_name}</a>{h.partner_type === 'operator'
+                    ? (h.units ? <div style={{ fontSize: 12, color: '#6B8F86' }}>{h.units} unidades</div> : null)
+                    : (h.rooms ? <div style={{ fontSize: 12, color: '#6B8F86' }}>{h.rooms} habitaciones</div> : null)}
+                    {h.ref_code ? <div style={{ fontSize: 12, color: '#6B8F86' }}>ref: <code>{h.ref_code}</code></div> : null}</td>
+                  <td style={{ ...td, borderBottom: 'none' }}>{h.partner_type === 'operator' ? 'Operador' : 'Hotel'}</td>
+                  <td style={{ ...td, borderBottom: 'none' }}>{h.partner_type === 'operator' && h.neighborhoods?.length
+                    ? h.neighborhoods.map((z) => (z === 'other' ? (h.requested_zone ?? 'otra') : ZONE_LABEL[z as keyof typeof ZONE_LABEL] ?? z)).join(', ')
+                    : h.zone ? ZONE_LABEL[h.zone] : <em>{h.requested_zone ?? '—'}</em>}</td>
                   <td style={{ ...td, borderBottom: 'none' }}>{STATUS_LABEL[h.status] ?? h.status}</td>
                   <td style={{ ...td, borderBottom: 'none' }}>{EDITION_LABEL[h.edition] ?? h.edition}</td>
                   <td style={{ ...td, borderBottom: 'none' }}>
@@ -95,7 +105,7 @@ export default function HotelsTable({ hotels, totals }: {
                 </tr>
                 {/* Actions sit on their own row under the hotel, so no button depends on how wide the screen is. */}
                 <tr>
-                  <td colSpan={10} style={{ ...td, paddingTop: 0 }}>
+                  <td colSpan={11} style={{ ...td, paddingTop: 0 }}>
                     <button style={btn} onClick={() => copy(hotelShownUrl(h.code))}>Copiar enlace</button>
                     <a style={{ ...btn, textDecoration: 'none', display: 'inline-block' }} href={hotelCardPath(h.code)} target="_blank" rel="noopener noreferrer">Abrir tarjeta</a>
                     {h.maps_url && <a style={{ ...btn, textDecoration: 'none', display: 'inline-block' }} href={h.maps_url} target="_blank" rel="noopener noreferrer">Maps</a>}

@@ -45,10 +45,27 @@ export async function POST(req: NextRequest) {
     ...(v.contactRole ? { contact_role: v.contactRole } : {}),
   }
 
+  // Partner type and its fields (migration 20261202000000). Until it is applied a hotel sign-up is stored without
+  // them (the column default makes it a 'hotel' once it is); an operator sign-up is refused, never stored half-way.
+  const typed = {
+    ...row,
+    partner_type: v.partnerType,
+    ...(v.units != null ? { units: v.units } : {}),
+    ...(v.neighborhoods ? { neighborhoods: v.neighborhoods } : {}),
+    ...(v.refCode ? { ref_code: v.refCode } : {}),
+  }
+  let useTyped = true
+
   let inserted: HotelRow | null = null
   for (let attempt = 0; attempt < 4 && !inserted; attempt++) {
-    const { data, error } = await db.from('hotel_partners').insert({ ...row, code: generateHotelCode() }).select(HOTEL_COLUMNS).single()
+    const { data, error } = await db.from('hotel_partners').insert({ ...(useTyped ? typed : row), code: generateHotelCode() }).select(HOTEL_COLUMNS).single()
     if (!error) { inserted = data as HotelRow; break }
+    if (useTyped && v.partnerType === 'hotel' && (error.code === 'PGRST204' || error.code === '42703')) {
+      console.error('[hotels/signup] partner_type columns missing; apply migration 20261202000000. Stored without them.')
+      useTyped = false
+      attempt--
+      continue
+    }
     if (error.code !== '23505') {
       console.error('[hotels/signup] insert failed:', error.code)
       return NextResponse.json({ error: 'server_error' }, { status: 500 })
