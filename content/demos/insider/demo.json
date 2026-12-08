@@ -3,7 +3,10 @@
   "kind": "demo",
   "slug": "insider",
   "city": "cdmx",
-  "review": null,
+  "review": {
+    "by": "Elena",
+    "date": "2026-12-08"
+  },
   "partner": {
     "name": "Insider Mexico City",
     "logo_note": "[logo de Insider: su sitio solo usa el nombre en texto]",
