@@ -145,6 +145,8 @@ export interface HotelMode {
   edition: HotelEdition
   /** Partner-style FAQ answers that do not belong in a hotel guide (private chefs, massages): never rendered. */
   hiddenFaqKeys: FaqItemKey[]
+  /** /guia/insider: keep the Livin guide's Insider experience cards (and banners) instead of the GetYourGuide cards. */
+  insiderExperiences?: boolean
 }
 
 /** Section ids accepted by /api/hotels/event for section_open: the sections of the guide, in order. */

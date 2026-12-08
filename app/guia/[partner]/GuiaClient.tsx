@@ -264,6 +264,9 @@ function ExperienceCard({ exp, t, lang, partnerSlug, zone, pilotId, own, onOwnBo
 
 /** "Your Own Plan" renders as a full-width closing banner below the experience
  *  grid, not as a peer card, since it's an invitation rather than a place. */
+/** Experiences shown as full-width banners under the card grid (only /guia/insider has exp-transport). */
+const BANNER_IDS = ['exp-transport', 'exp-own-plan']
+
 function ExperienceBanner({ exp, t, lang, partnerSlug, zone, pilotId, operator }: { exp: Experience; t: CityCopy; lang: Lang; partnerSlug: string; zone?: string; pilotId: string; operator?: { label: string; href?: string } }) {
   const [isOpen, setIsOpen] = useState(false)
   const descriptions = Array.isArray(exp.description) ? exp.description : [exp.description]
@@ -410,6 +413,8 @@ export default function GuiaClient({ partner, city, demo, recordVisits = false, 
   const insidersRef = useRef<HTMLElement | null>(null)
 
   const t = city.copy[lang]
+  // Hotel edition shows the GetYourGuide cards, except /guia/insider, which keeps the Livin guide's Insider cards.
+  const hotelCards = !!hotel && !hotel.insiderExperiences
   // Demo traffic must not pollute the real-partner pilot metrics, so every
   // host_guide_* event is renamed demo_guide_* on /demo.
   // Hotel edition: the same events under hotel_guide_*, tagged with the hotel code, never with the Livin partner.
@@ -732,7 +737,7 @@ export default function GuiaClient({ partner, city, demo, recordVisits = false, 
               <span className={styles.eyebrow}>{t.expEyebrow}</span>
               <h2 className={styles.h2}>{t.expH2}</h2>
               <p className={styles.lede} style={{ marginBottom: 8 }}>{t.expLede}</p>
-              {!hotel && (
+              {!hotelCards && (
                 <p className={styles.expPartnerNote}>
                   {ownTours.length > 0 ? (partner.experiencesPartnerNote?.[lang] ?? t.expPartnerNote) : t.expPartnerNote}
                 </p>
@@ -740,7 +745,7 @@ export default function GuiaClient({ partner, city, demo, recordVisits = false, 
             </div>
             <div className={styles.secBody}>
               <div className={styles.expGrid}>
-                {hotel
+                {hotel && hotelCards
                   ? HOTEL_EXPERIENCES.items.map((e) => {
                       const title = t.experiences.find((x) => x.id === e.id)?.title ?? e.id
                       return (
@@ -773,11 +778,11 @@ export default function GuiaClient({ partner, city, demo, recordVisits = false, 
                         onOwnBook={() => track('host_guide_tour_click', { partner: partner.slug, city: city.id, tour: tour.id })}
                       />
                     ))
-                  : t.experiences.filter((exp) => exp.id !== 'exp-own-plan').map((exp) => (
+                  : t.experiences.filter((exp) => !BANNER_IDS.includes(exp.id)).map((exp) => (
                       <ExperienceCard exp={exp} t={t} lang={lang} partnerSlug={partner.slug} zone={partner.zone} pilotId={partner.pilotId} key={exp.id} />
                     ))}
               </div>
-              {(hotel ? [] : t.experiences.filter((exp) => exp.id === 'exp-own-plan')).map((exp) => (
+              {(hotelCards ? [] : t.experiences.filter((exp) => BANNER_IDS.includes(exp.id))).map((exp) => (
                 <ExperienceBanner
                   exp={exp} t={t} lang={lang} partnerSlug={partner.slug} zone={partner.zone} pilotId={partner.pilotId} key={exp.id}
                   operator={ownTours.length > 0 && partner.operatorWhatsApp
