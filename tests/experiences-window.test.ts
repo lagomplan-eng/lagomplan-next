@@ -74,6 +74,12 @@ for (const loc of ['es', 'en'] as const) {
   eq(getDestinations(loc, { now: outWin, ignoreWindow: true }).length, dIn.length, `${loc}: ignoreWindow lists every destination`)
 }
 
+// exact hub totals on fixed dates: the number /es/experiencias shows (and e2e/catalog-migration.spec.ts derives)
+for (const loc of ['es', 'en'] as const) {
+  eq(getExperiences(loc, { now: new Date('2026-12-08T18:00:00Z') }).length, 100, `${loc}: Dec 8 (outside the window) -> 100 experiences`)
+  eq(getExperiences(loc, { now: new Date('2026-10-20T18:00:00Z') }).length, 103, `${loc}: Oct 20 (inside the window) -> 103 experiences`)
+}
+
 // boundaries through the real clock path
 eq(getExperiences('es', { now: new Date('2026-11-03T05:30:00Z') }).some(e => e.destinationSlug === DDM), true, 'Nov 2 23:30 Mexico City: still on the hub')
 eq(getExperiences('es', { now: new Date('2026-11-03T06:30:00Z') }).some(e => e.destinationSlug === DDM), false, 'Nov 3 00:30 Mexico City: gone')

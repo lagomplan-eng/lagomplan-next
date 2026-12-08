@@ -10,6 +10,20 @@
  *  - GA4: the same events and params as before (window.gtag is stubbed and read back)
  */
 import { test, expect, type Page } from '@playwright/test'
+import { GUIDE_META } from '../lib/data/guides'
+import { isInHubWindow, mexicoMonthDay } from '../lib/experiences/window'
+
+/**
+ * Experiences on the hub today. The server evaluates each guide's hubWindow against the Mexico City date
+ * (the page is built and revalidated server-side), so the count moves with the calendar: 100 outside the
+ * Día de Muertos window (Sep 15 - Nov 2), 103 inside it. A browser clock cannot change that, so the
+ * expectation is derived from the same window rule. The fixed-date cases (Dec 8 -> 100, Oct 20 -> 103)
+ * are pinned in tests/experiences-window.test.ts.
+ */
+const EXPERIENCES_OUTSIDE_WINDOW = 100
+const DDM_EXPERIENCES = 3
+const DDM = 'dia-de-muertos-cdmx-patzcuaro'
+const EXPERIENCES_TOTAL = EXPERIENCES_OUTSIDE_WINDOW + (isInHubWindow(GUIDE_META[DDM].hubWindow, mexicoMonthDay()) ? DDM_EXPERIENCES : 0)
 
 type GaCall = [string, string, Record<string, unknown>?]
 
@@ -40,11 +54,11 @@ const count = (page: Page) => page.locator('p[aria-live="polite"]').first()
 test.describe('/experiencias', () => {
   test('filters, URL state, reset, GA4', async ({ page }) => {
     await setup(page, '/es/experiencias')
-    await expect(count(page)).toContainText('100 experiencias')
-    await expect.poll(() => events(page, 'experience_list_view')).toEqual([{ lang: 'es', experiences_total: 100 }])
+    await expect(count(page)).toContainText(`${EXPERIENCES_TOTAL} experiencias`)
+    await expect.poll(() => events(page, 'experience_list_view')).toEqual([{ lang: 'es', experiences_total: EXPERIENCES_TOTAL }])
 
     await chip(page, true, 'México')
-    await expect(count(page)).not.toContainText('100 experiencias')
+    await expect(count(page)).not.toContainText(`${EXPERIENCES_TOTAL} experiencias`)
     expect(page.url()).toContain('region=mexico')
     expect(await events(page, 'experience_filter')).toEqual([expect.objectContaining({ lang: 'es', filter_group: 'region', filter_value: 'mexico' })])
 
@@ -52,7 +66,7 @@ test.describe('/experiencias', () => {
     expect(page.url()).toContain('para=pareja')
     await chip(page, true, 'México')
     await chip(page, false, 'Pareja')
-    await expect(count(page)).toContainText('100 experiencias')
+    await expect(count(page)).toContainText(`${EXPERIENCES_TOTAL} experiencias`)
     expect(page.url()).not.toContain('region=')
     const groups = (await events(page, 'experience_filter')).map(e => `${e.filter_group}:${e.filter_value}`)
     expect(groups).toEqual(['region:mexico', 'para:pareja', 'region:(cleared)', 'para:(cleared)'])
@@ -63,7 +77,7 @@ test.describe('/experiencias', () => {
     const headers = await page.locator('[data-destination]').evaluateAll(els => els.map(e => e.getAttribute('data-destination')))
     expect(headers.length).toBeGreaterThan(10)
     expect(new Set(headers).size).toBe(headers.length) // each illustration once
-    expect(await page.locator('[data-experience]').count()).toBe(100)
+    expect(await page.locator('[data-experience]').count()).toBe(EXPERIENCES_TOTAL)
     // every experience sits inside its destination's section; items have no image of their own
     expect(await page.locator('section[aria-label] [data-experience] img').count()).toBe(0)
     // position = index in the overall visible list, whatever the grouping
@@ -114,7 +128,7 @@ test.describe('/experiencias', () => {
     await sheet.getByRole('button', { name: 'Pareja', exact: true }).click()
     await expect(sheet.getByRole('button', { name: /^Ver \d+ resultados$/ })).toBeVisible()
     await sheet.getByRole('button', { name: 'Limpiar' }).click()
-    await expect(sheet.getByRole('button', { name: 'Ver 100 resultados' })).toBeVisible()
+    await expect(sheet.getByRole('button', { name: `Ver ${EXPERIENCES_TOTAL} resultados` })).toBeVisible()
   })
 })
 
