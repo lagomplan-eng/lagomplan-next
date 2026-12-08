@@ -40,11 +40,11 @@ const count = (page: Page) => page.locator('p[aria-live="polite"]').first()
 test.describe('/experiencias', () => {
   test('filters, URL state, reset, GA4', async ({ page }) => {
     await setup(page, '/es/experiencias')
-    await expect(count(page)).toContainText('88 experiencias')
-    await expect.poll(() => events(page, 'experience_list_view')).toEqual([{ lang: 'es', experiences_total: 88 }])
+    await expect(count(page)).toContainText('100 experiencias')
+    await expect.poll(() => events(page, 'experience_list_view')).toEqual([{ lang: 'es', experiences_total: 100 }])
 
     await chip(page, true, 'México')
-    await expect(count(page)).not.toContainText('88 experiencias')
+    await expect(count(page)).not.toContainText('100 experiencias')
     expect(page.url()).toContain('region=mexico')
     expect(await events(page, 'experience_filter')).toEqual([expect.objectContaining({ lang: 'es', filter_group: 'region', filter_value: 'mexico' })])
 
@@ -52,7 +52,7 @@ test.describe('/experiencias', () => {
     expect(page.url()).toContain('para=pareja')
     await chip(page, true, 'México')
     await chip(page, false, 'Pareja')
-    await expect(count(page)).toContainText('88 experiencias')
+    await expect(count(page)).toContainText('100 experiencias')
     expect(page.url()).not.toContain('region=')
     const groups = (await events(page, 'experience_filter')).map(e => `${e.filter_group}:${e.filter_value}`)
     expect(groups).toEqual(['region:mexico', 'para:pareja', 'region:(cleared)', 'para:(cleared)'])
@@ -63,7 +63,7 @@ test.describe('/experiencias', () => {
     const headers = await page.locator('[data-destination]').evaluateAll(els => els.map(e => e.getAttribute('data-destination')))
     expect(headers.length).toBeGreaterThan(10)
     expect(new Set(headers).size).toBe(headers.length) // each illustration once
-    expect(await page.locator('[data-experience]').count()).toBe(88)
+    expect(await page.locator('[data-experience]').count()).toBe(100)
     // every experience sits inside its destination's section; items have no image of their own
     expect(await page.locator('section[aria-label] [data-experience] img').count()).toBe(0)
     // position = index in the overall visible list, whatever the grouping
@@ -114,20 +114,20 @@ test.describe('/experiencias', () => {
     await sheet.getByRole('button', { name: 'Pareja', exact: true }).click()
     await expect(sheet.getByRole('button', { name: /^Ver \d+ resultados$/ })).toBeVisible()
     await sheet.getByRole('button', { name: 'Limpiar' }).click()
-    await expect(sheet.getByRole('button', { name: 'Ver 88 resultados' })).toBeVisible()
+    await expect(sheet.getByRole('button', { name: 'Ver 100 resultados' })).toBeVisible()
   })
 })
 
 test.describe('/hoteles', () => {
   test('filters, URL state, reset, GA4', async ({ page }) => {
     await setup(page, '/es/hoteles')
-    await expect(count(page)).toContainText('186 hoteles')
+    await expect(count(page)).toContainText('198 hoteles')
     await chip(page, true, '$$ · Intermedio')
     expect(page.url()).toContain('precio=')
     await chip(page, false, 'Parejas')
     await chip(page, true, '$$ · Intermedio')
     await chip(page, false, 'Parejas')
-    await expect(count(page)).toContainText('186 hoteles')
+    await expect(count(page)).toContainText('198 hoteles')
     const groups = (await events(page, 'hotel_filter')).map(e => `${e.filter_group}:${e.filter_value}`)
     expect(groups).toEqual(['precio:intermedio', 'viajero:parejas', 'precio:(cleared)', 'viajero:(cleared)'])
   })
@@ -138,7 +138,7 @@ test.describe('/hoteles', () => {
     const headers = await page.locator('[data-destination]').evaluateAll(els => els.map(e => e.getAttribute('data-destination')))
     expect(new Set(headers).size).toBe(headers.length)
     const ids = await page.locator('[data-hotel]').evaluateAll(els => els.map(e => e.getAttribute('data-hotel')))
-    expect(ids.length).toBe(186)
+    expect(ids.length).toBe(198)
     await page.locator('[data-hotel="le-bambou-gorilla-lodge"] a', { hasText: 'Ver hotel' }).click()
     expect(await events(page, 'partner_link_click')).toEqual([expect.objectContaining({ hotel_id: 'le-bambou-gorilla-lodge', position: 91 })])
   })
