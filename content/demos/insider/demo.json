@@ -25,5 +25,20 @@
     "zones": [
       "condesa"
     ]
+  },
+  "guide": {
+    "display": {
+      "transport_card": {
+        "body": {
+          "es": "Usa Uber, más barato y seguro que parar un taxi en la calle. El Metro es excelente si te sientes cómodo entre multitudes. Para transporte privado, ofrecemos traslados al aeropuerto, medio día (6 h) y día completo (12 h), en servicio Standard o Premium.",
+          "en": "Use Uber, cheaper and safer than hailing on the street. The Metro is excellent if you're comfortable with crowds. For private transportation, we offer airport transfers, half days (6 hrs) and full days (12 hrs), in Standard or Premium service."
+        },
+        "link_text": {
+          "es": "Reserva tu transporte privado por WhatsApp",
+          "en": "Book your private transportation via WhatsApp"
+        },
+        "href": "https://wa.me/525539149062"
+      }
+    }
   }
 }
