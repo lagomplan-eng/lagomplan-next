@@ -71,15 +71,19 @@ export function DayCard({ day, dayOrdinalLabel, defaultOpen = false }: Props) {
           transition: 'max-height 0.4s ease, opacity 0.3s',
         }}
       >
-        <div className="px-6 pb-2">
+        {/* One shared label column per day: as wide as the day's widest label (never under 48px, so a day of
+            short labels like "9:00" / "Tarde" looks as before), capped so a very long one wraps instead of
+            squeezing the title. Rows join it through subgrid so every title in the day lines up; without subgrid
+            (Safari < 16) each row sizes its own label column the same way, so nothing overlaps. */}
+        <div className="grid grid-cols-[minmax(48px,max-content)_1fr] gap-x-4 px-6 pb-2">
           {day.items.map((item, i) => (
             <div
               data-day="item"
               key={i}
-              className="grid grid-cols-[48px_1fr] items-start gap-4 border-b border-line-soft py-[18px] last:border-0"
+              className="col-span-2 grid grid-cols-[minmax(48px,max-content)_1fr] items-start gap-x-4 border-b border-line-soft py-[18px] last:border-0 supports-[grid-template-columns:subgrid]:grid-cols-subgrid"
             >
               {/* Time */}
-              <div data-day="time" className="whitespace-nowrap pt-0.5 font-sans text-small font-bold text-pine">
+              <div data-day="time" className="max-w-[7.5rem] pt-0.5 font-sans text-small font-bold text-pine">
                 {item.time}
               </div>
               {/* Content */}
