@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "kind": "demo",
+  "slug": "insider",
+  "city": "cdmx",
+  "review": null,
+  "partner": {
+    "name": "Insider Mexico City",
+    "logo_note": "[logo de Insider: su sitio solo usa el nombre en texto]",
+    "brand_color": "#4A4A0A",
+    "brand_color_provisional": true,
+    "brand_color_note": "Taken from the buttons on theinsidermexico.com, not from a brand guide.",
+    "contact": {
+      "email": "info@theinsidermexico.com",
+      "whatsapp": {
+        "label": {
+          "es": "WhatsApp de Insider",
+          "en": "Insider WhatsApp"
+        },
+        "href": "https://wa.me/525539149062"
+      }
+    }
+  },
+  "property": {
+    "zones": [
+      "condesa"
+    ]
+  }
+}
