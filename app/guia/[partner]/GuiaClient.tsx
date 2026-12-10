@@ -35,6 +35,7 @@ import {
 } from 'lucide-react'
 import { gaTrack, trackOutboundLink } from '../../../lib/analytics/ga'
 import { sendHotelEvent } from '../../../lib/hotels/client'
+import { INSIDER_WA_PATH, livinCodeForSlug } from '../../../lib/hotels/livin'
 import { PLAN_48H_SOURCE, PLAN_QUICK_SOURCE, moodSource, placeIdOf, zoneSource, type OpenKind } from '../../../content/guia/hotel/places'
 import { isValidHotelCode } from '../../../lib/hotels/codes'
 import {
@@ -557,6 +558,36 @@ export default function GuiaClient({ partner, city, demo, recordVisits = false, 
     document.addEventListener('click', onClick, true)
     return () => document.removeEventListener('click', onClick, true)
   }, [hotel, hotelCode])
+
+  // ── Livin guides: the same server tables as the hotel guide (tracking only, nothing a guest sees) ─────────────────
+  // One open per page load and one outbound_click per tap, under Livin's partner code (lib/hotels/livin.ts). Production only
+  // (recordVisits), never on /demo. The Google Analytics events above keep firing; the server tables are the count.
+  const livinCode = !hotel && !demo && recordVisits ? livinCodeForSlug(partner.slug) : null
+  const livinOpened = useRef(false)
+  useEffect(() => {
+    if (!livinCode || livinOpened.current) return
+    livinOpened.current = true
+    sendHotelEvent({ code: livinCode, type: 'scan', lang: new URLSearchParams(window.location.search).get('lang') === 'es' ? 'es' : 'en' })
+  }, [livinCode])
+  useEffect(() => {
+    if (!livinCode) return
+    const classify = (a: HTMLAnchorElement): HotelOutboundId | null => {
+      let u: URL
+      try { u = new URL(a.href, window.location.origin) } catch { return null }
+      const host = u.hostname.toLowerCase()
+      if (host === 'wa.me' && u.pathname === INSIDER_WA_PATH) return 'insider'
+      if (host === 'airalo.tpm.li') return 'airalo'
+      if (host === 'maps.app.goo.gl' || (host.endsWith('google.com') && u.pathname.startsWith('/maps'))) return 'map'
+      return null
+    }
+    const onClick = (ev: MouseEvent) => {
+      const a = (ev.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null
+      const id = a && classify(a)
+      if (id) sendHotelEvent({ code: livinCode, type: 'outbound_click', section: id, lang: document.documentElement.lang === 'es' ? 'es' : 'en' })
+    }
+    document.addEventListener('click', onClick, true)
+    return () => document.removeEventListener('click', onClick, true)
+  }, [livinCode])
 
   // Reveal the sticky planner CTA once the guest scrolls past the hero.
   useEffect(() => {
