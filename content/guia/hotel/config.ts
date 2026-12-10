@@ -155,5 +155,5 @@ export const HOTEL_SECTION_IDS: readonly string[] = [
 ]
 
 /** Outbound click ids accepted by /api/hotels/event for outbound_click. */
-export const HOTEL_OUTBOUND_IDS = ['experience_book', 'airalo', 'map', 'planner', 'share'] as const
+export const HOTEL_OUTBOUND_IDS = ['experience_book', 'airalo', 'map', 'planner', 'share', 'insider'] as const
 export type HotelOutboundId = (typeof HOTEL_OUTBOUND_IDS)[number]
